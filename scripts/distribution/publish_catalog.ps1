@@ -13,6 +13,22 @@ function Assert-WowBaseline {
  $dirty=git -C $Distribution status --porcelain
  if($LASTEXITCODE -or $dirty){throw 'Use a clean distribution checkout'}
 }
+# Copy only the entries named by the already verified, pinned index.
+# The signing preflight re-verifies the full staged snapshot before key access.
+function Copy-WowPredecessor {
+ New-Item -ItemType Directory -Path $Stage|Out-Null
+ Copy-Item -LiteralPath "$Distribution/index.json" -Destination $Stage
+ if((Get-FileHash -LiteralPath "$Stage/index.json").Hash -ne $ExpectedIndex){throw 'Changed predecessor'}
+ $previous=(Get-Content -Raw -LiteralPath "$Stage/index.json" -Encoding UTF8|ConvertFrom-Json).payload | ConvertFrom-Json
+ New-Item -ItemType Directory -Path "$Stage/packages"|Out-Null
+ foreach($entry in $previous.plugins) {
+   if($entry.url -cnotmatch '^packages/[a-z0-9_.-]+\.wgp$'){throw 'Unsafe predecessor URL'}
+   $path="$Distribution/$($entry.url)"
+   $item=Get-Item -LiteralPath $path -Force
+   if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -gt 4MB){throw 'Invalid predecessor package'}
+   Copy-Item -LiteralPath $path -Destination "$Stage/packages"
+ }
+}
 function Assert-WowInputs {
  $current=& $Dart scripts/release_admission.dart --check-signing $signingRoot "$Distribution/index.json"
  if($LASTEXITCODE -or !$current -or $current -cne $approvedInputs){throw 'Changed or unapproved signing inputs'}
@@ -55,8 +71,7 @@ if($Publish) {
  if($LASTEXITCODE -or $branch -ne 'main'){throw 'Wrong distribution branch'}
  Test-WowCatalog $Distribution @('--remote')
 }
-New-Item -ItemType Directory -Path $Stage|Out-Null
-Copy-Item "$Distribution/index.json" $Stage
+Copy-WowPredecessor
 & ./scripts/distribution/sign_catalog.ps1 -Role sites -Source $signingRoot -Output $Stage -Dart $Dart -Packages .dart_tool/package_config.json
 Assert-WowInputs
 Test-WowCatalog $Stage @('--source-root',$signingRoot)

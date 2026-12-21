@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:crypto/crypto.dart';
 import 'package:pub_semver/pub_semver.dart';
 import 'package:source_plugin_sdk/source_plugin_sdk.dart';
@@ -109,9 +110,8 @@ class CatalogTransition {
   void checkVersion(String id, String version, String digest) {
     final prior = (receipt['floors'] as Map)[id];
     if (prior == null) return;
-    final cmp = Version.parse(
-      version,
-    ).compareTo(Version.parse(prior['version'] as String));
+    final cmp = Version.parse(version)
+        .compareTo(Version.parse(prior['version'] as String));
     require(
       cmp > 0 || cmp == 0 && digest == prior['sha256'],
       'Historical versions are immutable: $id',
@@ -265,8 +265,8 @@ Future<void> _run(List<String> args) async {
   );
   void printJson(Object data) =>
       stdout.writeln(const JsonEncoder.withIndent('  ').convert(data));
-  // A normal signing stage only contains the previously verified index.
-  if (args.first != '--check-upgrade') await step.verifyArchive(previous);
+  // Recheck the staged archives before requesting any signing credentials.
+  await step.verifyArchive(previous);
   switch (args) {
     case ['--plan', _]:
       printJson(step.proposal());

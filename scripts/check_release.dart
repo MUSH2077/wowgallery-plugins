@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:cryptography/cryptography.dart';
 
@@ -97,6 +99,64 @@ Future<void> exercise(
     initial: true,
     reject: 'previous signed index',
   );
+  // An older ZIP encoder can produce another valid representation of the
+  // very same sources. Sign it with the disposable fixture identity only.
+  final envelope = jsonDecode(index.readAsStringSync()) as Map;
+  final baseline = payload();
+  final retained = (baseline['plugins'] as List).last as Map;
+  final package = File('$output/${retained['url']}');
+  final archive = ZipDecoder().decodeBytes(package.readAsBytesSync());
+  final alternate = ZipEncoder().encode(archive, modified: DateTime.utc(2010));
+  final hash = sha256.convert(alternate).toString();
+  if (hash == retained['sha256']) throw StateError('ZIP fixture unchanged');
+  retained['sha256'] = hash;
+  retained['url'] =
+      'packages/${retained['id']}-${retained['version']}-${hash.substring(0, 12)}.wgp';
+  final saved = File('$output/${retained['url']}');
+  saved.writeAsBytesSync(alternate);
+  final signer = Ed25519();
+  Future<String> signature(List<int> data) async =>
+      base64Encode((await signer.sign(data, keyPair: key)).bytes);
+  Future<void> writeBaseline() async {
+    final text = jsonEncode(baseline);
+    envelope['payload'] = text;
+    envelope['signature'] = await signature(utf8.encode(text));
+    index.writeAsStringSync(jsonEncode(envelope));
+  }
+
+  retained['signature'] = await signature(alternate);
+  await writeBaseline();
+  await sign('preserve prior encoding');
+  final carried = (payload()['plugins'] as List).last;
+  if (jsonEncode(carried) != jsonEncode(retained) ||
+      sha256.convert(saved.readAsBytesSync()).toString() != hash) {
+    throw StateError('Published archive changed');
+  }
+  await writeBaseline();
+  saved.writeAsBytesSync([...alternate, 0]);
+  await sign('corrupt predecessor', reject: 'Wrong digest');
+  saved.deleteSync();
+  await sign('missing predecessor', reject: 'Missing or linked');
+  saved.writeAsBytesSync(alternate);
+  final url = retained['url'];
+  retained['url'] = '../package.wgp';
+  await writeBaseline();
+  await sign('unsafe prior URL', reject: 'Unsafe path');
+  retained['url'] = url;
+  retained['signature'] = await signature([0]);
+  await writeBaseline();
+  await sign('bad package signature', reject: 'Invalid signature');
+  retained['signature'] = await signature(alternate);
+  await writeBaseline();
+  final source = File('$input/${retained['id']}/manifest.json');
+  final before = source.readAsStringSync();
+  source.writeAsStringSync('$before\n');
+  await sign(
+    'changed manifest under prior encoding',
+    reject: 'versions are immutable',
+  );
+  source.writeAsStringSync(before);
+
   final original = index.readAsStringSync();
   final oldPayload = payload();
   final root = Directory(input);
