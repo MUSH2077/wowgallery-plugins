@@ -129,6 +129,9 @@ Future<dynamic> snAnonymous(String body) async {
           !urls.contains(url))
         urls.add(url);
     }
+    // A scored result can have no anchors. Only skip that exact shape.
+    // Rows containing unusable links still fail the response.
+    if (hit['urls'].isEmpty && hit['other'].isEmpty) continue;
     if (urls.isEmpty) return snError('content');
     final title = hit['title'], thumb = snUrl(hit['thumb']);
     for (final url in urls) {
@@ -149,6 +152,7 @@ Future<dynamic> snAnonymous(String body) async {
       });
     }
   }
+  if (candidates.isEmpty) return snError('content');
   return <String, dynamic>{'candidates': candidates};
 }
 
