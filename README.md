@@ -2,6 +2,8 @@
 
 [English](README.en.md)
 
+**当前仅提供源码，团队签名目录尚未开放。** 本仓不能直接作为订阅地址。请使用测试数据运行本地检查，无需站点账号或签名私钥。
+
 本仓由 WowGallery 团队维护。当前检出的源码范围见 [catalog.json](plugins/catalog.json)，各插件独立升版。基础插件随宿主交付。公开源码和团队签名分发分别审核，源码目录中的插件可能尚未分发或通过在线验收。已审版本的出处见 [provenance](provenance/)。
 
 ## 本地验证
@@ -25,3 +27,5 @@ git diff --exit-code
 新增插件和升级前请查阅[声明式接入与版本兼容](PLUGIN_CONTRACT.md)。
 
 旧目录迁移保留签名代次、历史版本及回退包。缩减范围需另行批准，空清单不得签发。详见[迁移流程](RELEASE.md)。
+
+团队分发逐一核对每种运行模式下的能力、权限和验收证据。未审核的自动回退、上传或写操作会阻止整个包进入签名目录。维护者可在私有集成副本运行 `dart scripts/release_admission.dart --coverage` 查看缺项。详见[审核流程](RELEASE.md)。

@@ -31,6 +31,21 @@ Future<void> main(List<String> arguments) async {
       'Migration requires reviewed inputs, a fresh destination and pinned signing',
     );
   }
+  // Check a requested team channel before touching key input. The later
+  // check against the actual publisher remains mandatory for every signer.
+  if (option('--publisher-sha256', '') == pin) {
+    if (!arguments.contains('--key-stdin') ||
+        arguments.contains('--initial-release') ||
+        arguments.contains('--generate-key') ||
+        arguments.contains('--key')) {
+      throw StateError('Existing site publisher requires guarded input');
+    }
+    final plan = AdmissionInputs(Directory.current).reviewed();
+    if (plan.verifySigning(Directory(option('--root', 'plugins'))) !=
+        option('--expected-input-sha256', '')) {
+      throw StateError('Expected approved site distribution inputs');
+    }
+  }
   final keyFile = File(option('--key', ''));
   final fromPipe = arguments.contains('--key-stdin');
   if (fromPipe &&
@@ -75,9 +90,9 @@ Future<void> main(List<String> arguments) async {
   String? publisher;
   final manifests = <String, (String, PluginManifest, String)>{};
   for (final id in ids) {
-    final manifestText = await File(
-      '${root.path}/$id/manifest.json',
-    ).readAsString().then((value) => value.replaceAll('\r\n', '\n'));
+    final manifestText = await File('${root.path}/$id/manifest.json')
+        .readAsString()
+        .then((value) => value.replaceAll('\r\n', '\n'));
     final manifest = PluginManifest.fromJson(jsonMap(jsonDecode(manifestText)));
     publisher ??= manifest.publisher;
     if (manifest.publisher != publisher || manifest.id != id)
@@ -90,9 +105,8 @@ Future<void> main(List<String> arguments) async {
     // Old third-party packages without an authored catalog retain their format.
     final directory = Directory('${root.path}/$id');
     if (File('${directory.path}/i18n.json').existsSync()) {
-      PluginMessages.read(
-        directory,
-      ).validateGenerated(manifest.localization, source);
+      PluginMessages.read(directory)
+          .validateGenerated(manifest.localization, source);
     }
     manifests[id] = (manifestText, manifest, source);
   }
@@ -192,9 +206,8 @@ Future<void> main(List<String> arguments) async {
         continue;
       }
       final (manifest, _, digest, _) = candidate;
-      final comparison = Version.parse(
-        manifest.version,
-      ).compareTo(Version.parse(entry['version'] as String));
+      final comparison = Version.parse(manifest.version)
+          .compareTo(Version.parse(entry['version'] as String));
       if (comparison < 0 || comparison == 0 && digest != entry['sha256']) {
         throw StateError('Published plugin versions are immutable');
       }
@@ -207,9 +220,8 @@ Future<void> main(List<String> arguments) async {
     await Directory('${stage.path}/packages').create(recursive: true);
     for (final id in ids) {
       final (manifest, bytes, digest, name) = candidates[id]!;
-      await File(
-        '${stage.path}/packages/$name',
-      ).writeAsBytes(bytes, flush: true);
+      await File('${stage.path}/packages/$name')
+          .writeAsBytes(bytes, flush: true);
       final signature = await algorithm.sign(bytes, keyPair: key);
       entries.add({
         'id': id,
