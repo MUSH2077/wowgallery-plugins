@@ -10,7 +10,7 @@ import 'package:source_plugin_sdk/source_plugin_sdk.dart';
 import 'plugin_messages.dart';
 import 'catalog_transition.dart';
 import 'release_admission.dart' show AdmissionInputs;
-import 'verify_repository.dart' show pin;
+import 'verify_repository.dart' show pin, readLocalPackage, verifiedPackage;
 
 String releaseInputFingerprint(List<List<String>> inputs) =>
     sha256.convert(utf8.encode(jsonEncode(inputs))).toString();
@@ -134,6 +134,7 @@ Future<void> main(List<String> arguments) async {
           expectedInputs) {
     throw StateError('Signing inputs differ from the checked source snapshot');
   }
+  final retained = <String>{};
   final candidates = <String, (PluginManifest, List<int>, String, String)>{};
   for (final id in ids) {
     final (manifestText, manifest, source) = manifests[id]!;
@@ -193,9 +194,6 @@ Future<void> main(List<String> arguments) async {
         step.requireDestination(previousDir, output);
         await step.verifyArchive(previousDir);
       }
-      for (final id in ids) {
-        step.checkVersion(id, candidates[id]!.$1.version, candidates[id]!.$3);
-      }
     }
     for (final entry in jsonMaps(previous['plugins'])) {
       final candidate = candidates[entry['id']];
@@ -205,12 +203,40 @@ Future<void> main(List<String> arguments) async {
         }
         continue;
       }
-      final (manifest, _, digest, _) = candidate;
+      final manifest = candidate.$1;
+      final id = manifest.id;
       final comparison = Version.parse(manifest.version)
           .compareTo(Version.parse(entry['version'] as String));
-      if (comparison < 0 || comparison == 0 && digest != entry['sha256']) {
+      if (comparison < 0)
+        throw StateError('Published plugin versions are immutable');
+      if (comparison != 0) continue;
+
+      // ZIP metadata can change across encoders. Carry forward only the
+      // authenticated original bytes, bound to the exact reviewed snapshot.
+      final (bytes, archive) = await verifiedPackage(
+        entry,
+        public,
+        (path) => readLocalPackage(previousDir, path),
+      );
+      final (text, _, source) = manifests[id]!;
+      bool matches(String file, String expected) =>
+          sha256.convert(archive.findFile(file)!.content) ==
+          sha256.convert(utf8.encode(expected));
+      if (entry['version'] != manifest.version ||
+          !retained.add(id) ||
+          !matches('manifest.json', text) ||
+          !matches('main.dart', source)) {
         throw StateError('Published plugin versions are immutable');
       }
+      candidates[id] = (
+        manifest,
+        bytes,
+        entry['sha256'] as String,
+        (entry['url'] as String).substring('packages/'.length),
+      );
+    }
+    for (final id in ids) {
+      step?.checkVersion(id, candidates[id]!.$1.version, candidates[id]!.$3);
     }
   }
   final stage = migration
@@ -220,8 +246,10 @@ Future<void> main(List<String> arguments) async {
     await Directory('${stage.path}/packages').create(recursive: true);
     for (final id in ids) {
       final (manifest, bytes, digest, name) = candidates[id]!;
-      await File('${stage.path}/packages/$name')
-          .writeAsBytes(bytes, flush: true);
+      if (migration || !retained.contains(id)) {
+        await File('${stage.path}/packages/$name')
+            .writeAsBytes(bytes, flush: true);
+      }
       final signature = await algorithm.sign(bytes, keyPair: key);
       entries.add({
         'id': id,
