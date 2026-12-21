@@ -5,7 +5,7 @@ environment:
 dependencies:
   source_plugin_sdk:
     path: packages/source_plugin_sdk
-  analyzer: 8.4.1
+  analyzer: 14.8.0
   archive: 4.0.9
   crypto: ^3.0.6
   cryptography: 2.7.0
