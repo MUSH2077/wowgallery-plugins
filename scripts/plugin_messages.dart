@@ -141,9 +141,9 @@ class _MessageReferences extends RecursiveAstVisitor<void> {
   }
 
   @override
-  void visitNamedExpression(NamedExpression node) {
-    super.visitNamedExpression(node);
-    if (fields.contains(node.name.label.name)) reference(node.expression);
+  void visitNamedArgument(NamedArgument node) {
+    super.visitNamedArgument(node);
+    if (fields.contains(node.name.lexeme)) reference(node.argumentExpression);
   }
 
   @override
@@ -162,7 +162,7 @@ class _MessageReferences extends RecursiveAstVisitor<void> {
     super.visitMethodInvocation(node);
     if (['pluginTextFallback', '_unsupported'].contains(node.methodName.name) &&
         node.argumentList.arguments.isNotEmpty) {
-      reference(node.argumentList.arguments.first);
+      reference(node.argumentList.arguments.first.argumentExpression);
     }
   }
 
@@ -170,20 +170,27 @@ class _MessageReferences extends RecursiveAstVisitor<void> {
   void visitEnumDeclaration(EnumDeclaration node) {
     super.visitEnumDeclaration(node);
     for (final constructor
-        in node.members.whereType<ConstructorDeclaration>()) {
-      final position = constructor.parameters.parameters.indexWhere((
-        parameter,
-      ) {
-        final value = parameter is DefaultFormalParameter
-            ? parameter.parameter
-            : parameter;
-        return value is FieldFormalParameter && value.name.lexeme == 'labelKey';
-      });
+        in node.body.members.whereType<ConstructorDeclaration>()) {
+      // Named arguments are handled by visitNamedArgument.
+      final position = constructor.parameters.parameters.indexWhere(
+        (p) =>
+            p is FieldFormalParameter &&
+            p.isPositional &&
+            p.name.lexeme == 'labelKey',
+      );
       if (position < 0) continue;
-      for (final constant in node.constants) {
-        final arguments = constant.arguments?.argumentList.arguments;
-        if (arguments != null && arguments.length > position)
-          reference(arguments[position]);
+      for (final constant in node.body.constants) {
+        final call = constant.arguments;
+        if (call == null ||
+            call.constructorSelector?.name.name != constructor.name?.lexeme) {
+          continue;
+        }
+        final args = call.argumentList.arguments
+            .where((argument) => argument is! NamedArgument)
+            .toList();
+        if (args.length > position) {
+          reference(args[position].argumentExpression);
+        }
       }
     }
   }

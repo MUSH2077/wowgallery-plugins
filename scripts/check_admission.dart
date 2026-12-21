@@ -4,6 +4,7 @@ import 'dart:io';
 import 'build_source_plugins.dart' show buildPlugins;
 import 'check_release.dart' show exercise;
 import 'check_transition.dart' show exerciseTransition;
+import 'plugin_messages.dart' show PluginMessages;
 import 'release_admission.dart';
 
 void check(bool ok, String name) {
@@ -19,6 +20,60 @@ void rejects(String name, void Function() run) {
     return;
   }
   throw StateError('Accepted $name');
+}
+
+// Parse fragments without resolving plugin-owned functions. Every failure must
+// name the absent key, so a syntax error cannot make a rejection test pass.
+void exerciseMessageReferences(Directory directory) {
+  final messages = PluginMessages.read(directory);
+  const samples = <String, String>{
+    'named': "void f() { show(titleKey: 'absent'); }",
+    'conditional':
+        "void f(bool b) { show(messageKey: b ? 'name' : 'absent'); }",
+    'map': "final m = {'labelKey': 'absent'};",
+    'assignment': "void f(Map m) { m['titleKey'] = 'absent'; }",
+    'fallback': "final m = pluginTextFallback('absent', 'Text');",
+    'unsupported': "final m = _unsupported('absent');",
+    'enum': """
+      enum Item {
+        first(1, 'absent');
+        const Item(this.id, [this.labelKey = 'name']);
+        final int id;
+        final String labelKey;
+      }
+    """,
+    'named enum': """
+      enum Item {
+        first.named(labelKey: 'absent');
+        const Item.named({required this.labelKey});
+        final String labelKey;
+      }
+    """,
+  };
+  for (final sample in samples.entries) {
+    messages.validateDartSource(
+      sample.value.replaceAll("'absent'", "'name'"),
+      sample.key,
+    );
+    try {
+      messages.validateDartSource(sample.value, sample.key);
+    } on FormatException catch (e) {
+      if (!e.message.endsWith(': absent')) rethrow;
+      continue;
+    }
+    throw StateError('Missing UI key accepted for ${sample.key}');
+  }
+  messages.validateDartSource("""
+    enum Item {
+      first('name'), second.raw('untranslated');
+      const Item(this.labelKey) : raw = '';
+      const Item.raw(this.raw) : labelKey = 'name';
+      final String labelKey;
+      final String raw;
+    }
+    void f() { show(unrelated: 'raw', titleKey: 'name'); }
+  """, 'unrelated literals');
+  stdout.writeln('PASS plugin message references and enum constructors');
 }
 
 // No private decisions, package copies or publisher credentials in these tests.
@@ -94,14 +149,15 @@ Future<void> main() async {
         ),
       );
     }
+    exerciseMessageReferences(Directory('${root.path}/plugins/${ids.first}'));
     buildPlugins(root);
     final inputs = AdmissionInputs(root);
     final snapshot = inputs.inventory();
     check(
       (snapshot['plugins'][0]['files'] as List).contains(metadata) &&
-          File(
-            '${root.path}/plugins/${ids.first}/main.dart',
-          ).readAsStringSync().contains('checkout-local-media-fixture'),
+          File('${root.path}/plugins/${ids.first}/main.dart')
+              .readAsStringSync()
+              .contains('checkout-local-media-fixture'),
       'media metadata comes from the reviewed checkout and is fingerprinted',
     );
     Map<String, dynamic> policy(int s, int p) => {
