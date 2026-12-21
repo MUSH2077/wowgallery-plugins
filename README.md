@@ -27,3 +27,5 @@ git diff --exit-code
 新增插件和升级前请查阅[声明式接入与版本兼容](PLUGIN_CONTRACT.md)。
 
 旧目录迁移保留签名代次、历史版本及回退包。缩减范围需另行批准，空清单不得签发。详见[迁移流程](RELEASE.md)。
+
+团队分发逐一核对每种运行模式下的能力、权限和验收证据。未审核的自动回退、上传或写操作会阻止整个包进入签名目录。维护者可在私有集成副本运行 `dart scripts/release_admission.dart --coverage` 查看缺项。详见[审核流程](RELEASE.md)。

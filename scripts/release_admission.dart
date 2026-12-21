@@ -7,6 +7,8 @@ import 'package:source_plugin_sdk/source_plugin_sdk.dart';
 import 'build_source_plugins.dart' show PluginBuild;
 import 'plugin_messages.dart';
 
+part 'release_surface.dart';
+
 const _policy = 'review/admission.json';
 const _entryFiles = ['manifest.json', 'main.dart', 'i18n.json'];
 
@@ -45,6 +47,7 @@ const _common = [
   'scripts/release_source_plugins.dart',
   'scripts/verify_repository.dart',
   'scripts/release_admission.dart',
+  'scripts/release_surface.dart',
   'scripts/distribution/publish_catalog.ps1',
   'scripts/distribution/sign_catalog.ps1',
 ];
@@ -121,9 +124,22 @@ class _Candidate {
       'Invalid site identity: $id',
     );
     plugin.messages.validateGenerated(manifest.localization, generated);
+    this.manifest = raw;
     version = manifest.version;
-    status = (raw['imageSearchProvider'] as Map?)?['status'] as String?;
+    final provider = manifest.imageSearchProvider;
+    if (manifest.role == SourcePluginRole.imageSearch) {
+      final date = provider?.verifiedAt;
+      status =
+          provider?.status == 'verified' &&
+              isReviewDate(date) &&
+              date!.compareTo(todayUtc()) <= 0
+          ? 'verified'
+          : 'pending';
+    } else {
+      status = null;
+    }
   }
+  late final Map<String, dynamic> manifest;
   late final Files files;
   late final String version;
   late final String? status;
@@ -158,7 +174,7 @@ class AdmissionInputs {
 
   ReleasePlan evaluate(Map<String, dynamic> policy) {
     _require(
-      policy['schema'] == 1 &&
+      (policy['schema'] == 2 || policy['schema'] == 1) &&
           policy['channel'] == 'wowgallery.sites' &&
           policy['plugins'] is List,
       'Unsupported admission policy',
@@ -218,6 +234,32 @@ class AdmissionInputs {
       );
       plan.source.add(id);
       plan.sourceFiles.addAll(plugin.files);
+      if (p == 'approved') {
+        _require(policy['schema'] == 2, 'Legacy policies are source-only');
+      }
+      // An incomplete or stale held review cannot prevent an independent
+      // source export. Selected packages must pass every check.
+      try {
+        final coverage = _coverage(
+          root,
+          row,
+          plugin,
+          policy['scaffoldSha256'] as String,
+          selected: p == 'approved',
+        );
+        plan.coverage[id] = coverage.summary();
+        _require(
+          p != 'approved' || coverage.complete,
+          'Incomplete mode coverage: $id',
+        );
+      } on FormatException catch (error) {
+        if (p == 'approved') rethrow;
+        plan.coverage[id] = {
+          'complete': false,
+          'blockers': ['invalid-declaration-or-evidence'],
+          'error': error.message,
+        };
+      }
       if (p != 'approved') {
         plan.held[id] = 'distribution $p';
         continue;
@@ -230,6 +272,10 @@ class AdmissionInputs {
       );
       _require(
         release['channel'] == policy['channel'] &&
+            !release.containsKey('modes') &&
+            release['surfaceSha256'] == row['surfaceSha256'] &&
+            release['receiptsSha256'] ==
+                _digest(utf8.encode(jsonEncode(row['modeReceipts']))) &&
             release['inputsSha256'] == snapshot['inputsSha256'] &&
             release['scaffoldSha256'] == policy['scaffoldSha256'] &&
             isReviewDate(release['reviewedOn']) &&
@@ -247,14 +293,12 @@ class AdmissionInputs {
             [
               'reviewer',
               'sourceCommit',
-              'modes',
               'terms',
               'privacy',
               'tests',
             ].every((k) => _text(release[k])) &&
-            RegExp(
-              r'^[0-9a-f]{40}$',
-            ).hasMatch(release['sourceCommit'] as String),
+            RegExp(r'^[0-9a-f]{40}$')
+                .hasMatch(release['sourceCommit'] as String),
         'Incomplete, expired or stale distribution review: $id',
       );
       plan.distribution.add(id);
@@ -286,9 +330,9 @@ String todayUtc() => DateTime.now().toUtc().toIso8601String().substring(0, 10);
 bool isReviewDate(Object? value) =>
     value is String &&
     value.length == 10 &&
-    DateTime.tryParse(
-          '${value}T00:00:00Z',
-        )?.toIso8601String().substring(0, 10) ==
+    DateTime.tryParse('${value}T00:00:00Z')
+            ?.toIso8601String()
+            .substring(0, 10) ==
         value;
 
 class ReleasePlan {
@@ -297,6 +341,7 @@ class ReleasePlan {
   final source = <String>[];
   final distribution = <String>[];
   final held = <String, String>{};
+  final coverage = <String, Map<String, dynamic>>{};
   final sourceFiles = <String, List<int>>{};
   final signingFiles = <String, List<int>>{};
 
@@ -434,6 +479,16 @@ void _run(List<String> args) {
   }
   final plan = inputs.reviewed();
   switch (args) {
+    case ['--coverage']:
+      stdout.writeln(
+        const JsonEncoder.withIndent('  ').convert({
+          'schema': 1,
+          'coverage': plan.coverage,
+          'distribution': plan.distribution,
+          'held': plan.held,
+        }),
+      );
+      return;
     case ['--plan']:
       break;
     case ['--stage', final path]:
@@ -450,7 +505,7 @@ void _run(List<String> args) {
       return;
     default:
       throw ArgumentError(
-        'Expected --inventory | --plan | --stage PATH | --stage-release PATH PREVIOUS_INDEX | --check-signing PLUGINS [PREVIOUS_INDEX]',
+        'Expected --inventory | --coverage | --plan | --stage PATH | --stage-release PATH PREVIOUS_INDEX | --check-signing PLUGINS [PREVIOUS_INDEX]',
       );
   }
   stdout.writeln(const JsonEncoder.withIndent('  ').convert(plan.summary()));

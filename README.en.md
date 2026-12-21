@@ -15,3 +15,5 @@ See [releases](RELEASE.md), [Apache-2.0](LICENSE), [notices](NOTICE), [contribut
 See [declarative plugins and compatibility](PLUGIN_CONTRACT.md) before adding or upgrading a plugin.
 
 Catalog migrations preserve generation, version floors and rollback packages. A smaller listing requires independent approval. Empty listings cannot be signed. See [migration checks](RELEASE.md).
+
+Team distribution requires review of each capability in every reachable mode. An unreviewed fallback, upload or write blocks the entire package. Maintainers can run `dart scripts/release_admission.dart --coverage` in the private integration checkout to inspect gaps. See the [review workflow](RELEASE.md).
