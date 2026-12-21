@@ -6,7 +6,7 @@ dependencies:
   source_plugin_sdk:
     path: packages/source_plugin_sdk
   analyzer: 14.8.0
-  archive: 4.0.9
+  archive: 4.7.1
   crypto: ^3.0.6
   cryptography: 2.7.0
   pub_semver: ^2.2.0
