@@ -1,0 +1,82 @@
+{
+  "id": "tracemoe",
+  "name": "trace.moe",
+  "nameKey": "name",
+  "version": "0.1.2",
+  "sdkMajor": 1,
+  "sdk": {
+    "min": "1.22.0",
+    "maxExclusive": "2.0.0"
+  },
+  "entry": "main.dart",
+  "publisher": "wowgallery.sites",
+  "role": "imageSearch",
+  "category": "online",
+  "domains": [
+    "trace.moe",
+    "api.trace.moe",
+    "media.trace.moe",
+    "anilist.co"
+  ],
+  "permissions": [
+    "http",
+    "upload",
+    "secrets"
+  ],
+  "requiredHostCapabilities": [
+    "imageSearch.providerMetadata",
+    "imageSearch.service",
+    "imageUpload.scoped",
+    "imageSearch.resultKinds"
+  ],
+  "imageSearchProvider": {
+    "category": "scene",
+    "delivery": "structured",
+    "status": "pending",
+    "website": "https://trace.moe/",
+    "reasonKey": "pending"
+  },
+  "i18n": {
+    "defaultLocale": "zh-Hans",
+    "locales": {
+      "zh-Hans": {
+        "name": "trace.moe",
+        "cutBorders": "黑边处理",
+        "cutBordersHint": "同时检索原图与裁边图可能消耗两次额度",
+        "originalOnly": "只搜索原图",
+        "croppedOnly": "只搜索裁边图",
+        "both": "搜索原图和裁边图",
+        "pending": "结构化搜索尚待真实服务及设备验收",
+        "query": "搜图输入无效",
+        "auth": "请检查服务账号或配置",
+        "rate_limited": "已达到服务请求限制",
+        "redirect": "已拒绝上传重定向",
+        "challenge": "服务要求浏览器验证",
+        "blocked": "服务拒绝了请求",
+        "network": "服务暂时不可用",
+        "content": "无法识别服务响应格式",
+        "source": "服务报告错误",
+        "model": "识别模型"
+      },
+      "en": {
+        "name": "trace.moe",
+        "cutBorders": "Black borders",
+        "cutBordersHint": "Searching both variants may consume two credits",
+        "originalOnly": "Original only",
+        "croppedOnly": "Cropped only",
+        "both": "Original and cropped",
+        "pending": "Structured search awaits live service and device acceptance",
+        "query": "Invalid image search input",
+        "auth": "Check the service account or configuration",
+        "rate_limited": "Service rate limit reached",
+        "redirect": "Upload redirect was refused",
+        "challenge": "The service requires a browser challenge",
+        "blocked": "The service refused this request",
+        "network": "The service is temporarily unavailable",
+        "content": "The service response format is unrecognized",
+        "source": "The service reported an error",
+        "model": "Recognition model"
+      }
+    }
+  }
+}

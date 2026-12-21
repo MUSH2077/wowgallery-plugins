@@ -1,0 +1,32 @@
+name: Plugins
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.7'
+      - run: test "$(cat .flutter-version)" = 3.47.7
+      - run: dart pub get --enforce-lockfile
+      - run: dart analyze scripts
+      - run: dart scripts/build_source_plugins.dart --check
+      - run: git diff --exit-code
+      - run: dart scripts/catalog_contract.dart
+      - run: dart scripts/check_release.dart
+      - run: dart scripts/check_admission.dart
+      - if: hashFiles('review/admission.json') != ''
+        run: dart scripts/release_admission.dart --plan

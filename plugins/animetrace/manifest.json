@@ -1,0 +1,71 @@
+{
+  "id": "animetrace",
+  "name": "AnimeTrace",
+  "nameKey": "name",
+  "version": "0.1.3",
+  "sdkMajor": 1,
+  "sdk": {
+    "min": "1.22.0",
+    "maxExclusive": "2.0.0"
+  },
+  "entry": "main.dart",
+  "publisher": "wowgallery.sites",
+  "role": "imageSearch",
+  "category": "online",
+  "domains": [
+    "api.animetrace.com",
+    "www.animetrace.com"
+  ],
+  "permissions": [
+    "http",
+    "upload"
+  ],
+  "requiredHostCapabilities": [
+    "imageSearch.preflight",
+    "imageSearch.providerMetadata",
+    "imageSearch.service",
+    "imageUpload.scoped",
+    "imageSearch.resultKinds"
+  ],
+  "imageSearchProvider": {
+    "category": "character",
+    "delivery": "structured",
+    "status": "verified",
+    "website": "https://www.animetrace.com/",
+    "reasonKey": "verified",
+    "verifiedAt": "2026-11-26"
+  },
+  "i18n": {
+    "defaultLocale": "zh-Hans",
+    "locales": {
+      "zh-Hans": {
+        "name": "AnimeTrace",
+        "verified": "服务内识别动漫角色，使用当前默认模型，无需 Key",
+        "query": "搜图输入无效",
+        "auth": "请检查服务账号或配置",
+        "rate_limited": "已达到服务请求限制",
+        "redirect": "已拒绝上传重定向",
+        "challenge": "服务要求浏览器验证",
+        "blocked": "服务拒绝了请求",
+        "network": "服务暂时不可用",
+        "content": "无法识别服务响应格式",
+        "source": "服务报告错误",
+        "model": "识别模型（留空使用服务当前默认）"
+      },
+      "en": {
+        "name": "AnimeTrace",
+        "verified": "Identify anime characters with the current default model. No API key required.",
+        "query": "Invalid image search input",
+        "auth": "Check the service account or configuration",
+        "rate_limited": "Service rate limit reached",
+        "redirect": "Upload redirect was refused",
+        "challenge": "The service requires a browser challenge",
+        "blocked": "The service refused this request",
+        "network": "The service is temporarily unavailable",
+        "content": "The service response format is unrecognized",
+        "source": "The service reported an error",
+        "model": "Model (blank uses the current service default)"
+      }
+    }
+  }
+}

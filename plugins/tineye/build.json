@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "format": "imageSearch",
+  "parts": [
+    "implementation.dart"
+  ]
+}

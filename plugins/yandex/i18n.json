@@ -1,0 +1,41 @@
+{
+  "defaultLocale": "zh-Hans",
+  "locales": {
+    "zh-Hans": {
+      "name": "Yandex",
+      "familyMode": "内容过滤",
+      "strict": "严格过滤",
+      "moderate": "适度过滤",
+      "unfiltered": "不启用服务端内容过滤",
+      "pending": "结构化搜索尚待真实服务及设备验收",
+      "query": "搜图输入无效",
+      "auth": "请检查服务账号或配置",
+      "rate_limited": "已达到服务请求限制",
+      "redirect": "已拒绝上传重定向",
+      "challenge": "服务要求浏览器验证",
+      "blocked": "服务拒绝了请求",
+      "network": "服务暂时不可用",
+      "content": "无法识别服务响应格式",
+      "source": "服务报告错误",
+      "model": "识别模型"
+    },
+    "en": {
+      "name": "Yandex",
+      "familyMode": "Content filter",
+      "strict": "Strict",
+      "moderate": "Moderate",
+      "unfiltered": "No service-side content filter",
+      "pending": "Structured search awaits live service and device acceptance",
+      "query": "Invalid image search input",
+      "auth": "Check the service account or configuration",
+      "rate_limited": "Service rate limit reached",
+      "redirect": "Upload redirect was refused",
+      "challenge": "The service requires a browser challenge",
+      "blocked": "The service refused this request",
+      "network": "The service is temporarily unavailable",
+      "content": "The service response format is unrecognized",
+      "source": "The service reported an error",
+      "model": "Recognition model"
+    }
+  }
+}

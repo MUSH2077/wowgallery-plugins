@@ -1,0 +1,12 @@
+name: wowgallery_plugins
+publish_to: none
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+dependencies:
+  source_plugin_sdk:
+    path: packages/source_plugin_sdk
+  analyzer: 8.4.1
+  archive: 4.0.9
+  crypto: ^3.0.6
+  cryptography: 2.7.0
+  pub_semver: ^2.2.0

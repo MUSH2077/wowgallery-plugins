@@ -1,0 +1,31 @@
+{
+  "defaultLocale": "zh-Hans",
+  "locales": {
+    "zh-Hans": {
+      "name": "IQDB",
+      "pending": "作品寻源尚待客户端真实请求与设备验收",
+      "query": "搜图输入无效",
+      "auth": "请配置搜图服务 API Key",
+      "rate_limited": "已达到服务请求限制",
+      "redirect": "已拒绝上传重定向",
+      "challenge": "服务要求浏览器验证",
+      "blocked": "服务拒绝了请求",
+      "network": "服务暂时不可用",
+      "content": "无法识别服务响应格式",
+      "source": "服务报告错误"
+    },
+    "en": {
+      "name": "IQDB",
+      "pending": "Artwork search awaits client request and device acceptance",
+      "query": "Invalid image search input",
+      "auth": "Configure the service API key",
+      "rate_limited": "Service rate limit reached",
+      "redirect": "Upload redirect was refused",
+      "challenge": "The service requires a browser challenge",
+      "blocked": "The service refused this request",
+      "network": "The service is temporarily unavailable",
+      "content": "The service response format is unrecognized",
+      "source": "The service reported an error"
+    }
+  }
+}

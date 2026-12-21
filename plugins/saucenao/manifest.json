@@ -1,0 +1,75 @@
+{
+  "id": "saucenao",
+  "name": "SauceNAO",
+  "nameKey": "name",
+  "version": "0.1.1",
+  "sdkMajor": 1,
+  "sdk": {
+    "min": "1.22.0",
+    "maxExclusive": "2.0.0"
+  },
+  "entry": "main.dart",
+  "publisher": "wowgallery.sites",
+  "role": "imageSearch",
+  "category": "online",
+  "domains": [
+    "saucenao.com"
+  ],
+  "permissions": [
+    "http",
+    "upload",
+    "secrets"
+  ],
+  "requiredHostCapabilities": [
+    "imageSearch.providerMetadata",
+    "html.collections",
+    "imageSearch.service",
+    "imageUpload.scoped"
+  ],
+  "imageSearchProvider": {
+    "category": "artwork",
+    "delivery": "structured",
+    "status": "pending",
+    "website": "https://saucenao.com/",
+    "reasonKey": "pending"
+  },
+  "i18n": {
+    "defaultLocale": "zh-Hans",
+    "locales": {
+      "zh-Hans": {
+        "name": "SauceNAO",
+        "pending": "匿名搜索已通过电脑请求，尚待设备验收；API 可选个人 Key",
+        "query": "搜图输入无效",
+        "auth": "请配置搜图服务 API Key",
+        "rate_limited": "已达到服务请求限制",
+        "redirect": "已拒绝上传重定向",
+        "challenge": "服务要求浏览器验证",
+        "blocked": "服务拒绝了请求",
+        "network": "服务暂时不可用",
+        "content": "无法识别服务响应格式",
+        "source": "服务报告错误",
+        "mode": "查询方式",
+        "automatic": "有 Key 时使用 API，否则匿名网页",
+        "anonymous": "匿名网页",
+        "api": "个人 API Key"
+      },
+      "en": {
+        "name": "SauceNAO",
+        "pending": "Anonymous search passed a host request; device acceptance and optional personal API key remain pending",
+        "query": "Invalid image search input",
+        "auth": "Configure the service API key",
+        "rate_limited": "Service rate limit reached",
+        "redirect": "Upload redirect was refused",
+        "challenge": "The service requires a browser challenge",
+        "blocked": "The service refused this request",
+        "network": "The service is temporarily unavailable",
+        "content": "The service response format is unrecognized",
+        "source": "The service reported an error",
+        "mode": "Search mode",
+        "automatic": "API with your key, otherwise anonymous website",
+        "anonymous": "Anonymous website",
+        "api": "Own API key"
+      }
+    }
+  }
+}

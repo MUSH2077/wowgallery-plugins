@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "format": "adapter",
+  "parts": [
+    "@adapter",
+    "implementation.dart",
+    "entry.dart",
+    "creators.dart",
+    "api.dart",
+    "relationships.dart",
+    "tag_relations.dart",
+    "social.dart"
+  ]
+}
