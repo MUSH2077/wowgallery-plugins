@@ -8,5 +8,5 @@ dependencies:
   analyzer: 14.8.0
   archive: 4.0.9
   crypto: ^3.0.6
-  cryptography: 2.7.0
+  cryptography: 2.9.0
   pub_semver: ^2.2.0
