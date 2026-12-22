@@ -54,9 +54,11 @@ See [releases](RELEASE.md), [Apache-2.0](LICENSE), [notices](NOTICE), [contribut
 
 Catalog migrations preserve generation, version floors and rollback packages. A smaller listing requires independent approval. Empty listings cannot be signed. See [migration checks](RELEASE.md).
 
-Team distribution requires review of each capability in every reachable mode. An unreviewed fallback, upload or write blocks the entire package. Maintainers can run `dart scripts/release_admission.dart --coverage` in the private integration checkout to inspect gaps. See the [review workflow](RELEASE.md).
+Team distribution requires review of each capability in every reachable mode. An unreviewed fallback, upload or write blocks the entire package. Maintainers can run `dart scripts/release_admission.dart --coverage` in the isolated review checkout to inspect gaps. See the [review workflow](RELEASE.md).
 
 When a plugin version stays the same, the release tool verifies the previous package and reuses its bytes after matching the manifest and entry point. Keep the previous catalog and rollback packages.
+
+Use a short-lived PR against public main. Source review, platform access, team distribution and user activation are separate decisions. See [development and release scope](CONTRIBUTING.md).
 
 ## Star history
 
