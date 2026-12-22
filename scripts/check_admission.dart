@@ -510,6 +510,9 @@ Future<void> main() async {
     final fresh = AdmissionInputs(pub);
     check(
       fresh.ids.length == 6 &&
+          File('${pub.path}/.github/check_readmes.py').existsSync() &&
+          File('${pub.path}/scripts/check_sdk_snapshot.py').existsSync() &&
+          File('${pub.path}/plugins/sdk/entry.dart').existsSync() &&
           !Directory('${pub.path}/plugins/${ids.last}').existsSync() &&
           !File('${pub.path}/plugins/${ids.first}/unused.env').existsSync() &&
           !File('${pub.path}/plugins/release.lock.json').existsSync() &&

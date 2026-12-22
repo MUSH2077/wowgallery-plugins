@@ -23,6 +23,20 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 -I .github/check_readmes.py
+      - name: Read the reviewed SDK snapshot from the other public repository
+        if: steps.scope.outputs.full != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MUSH2077/wowgallery-app
+          ref: 86a912f11c68765179f9b57be826313229c30eb5
+          path: .qa/sdk-peer
+          persist-credentials: false
+          sparse-checkout: |
+            packages/source_plugin_sdk
+            plugins/sdk
+      - name: Compare the SDK, templates and contract with the pinned revision
+        if: steps.scope.outputs.full != 'false'
+        run: python3 -I scripts/check_sdk_snapshot.py --peer .qa/sdk-peer
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         if: steps.scope.outputs.full != 'false'
         with:

@@ -1,12 +1,17 @@
 # Independent publication / 站点插件独立发布
 
-完整私有检出保留全部插件。只有通过源码审查的文件进入独立导出目录。团队签名包单独审查。发布时只使用导出目录，禁止把私有分支、历史、审核记录或旧包整体转为公开。导出本身不会签名、发布或改变订阅。
+公开 main 是站点源码的唯一开发主线。需要复核时，从指定公开提交建立一次性隔离副本，仅在该副本加入受限的历史索引、准入记录和所需证据。禁止把私有分支、历史、审核记录或旧包整体转为公开。原有首发工具、锁与审批继续绑定旧输入，不得沿用到新提交。新投放需另行决定并满足[分级复核要求](CONTRIBUTING.md)。
 
-The full private checkout contains the integration catalog. A source export contains just the reviewed code and build inputs. The signing projection is a subset. A public checkout can build, analyze and run both local test suites without the private decisions or a signing key.
+Develop against public main. Build, analyze and test from a public checkout.
+For a delivery review, start an isolated checkout at the exact public revision
+and supply the required restricted evidence there. Never publish the evidence
+or the checkout wholesale. Changes to the scaffold invalidate earlier
+inventory approvals. A staged export is a verification input only. Keep the
+previous first-delivery workflow frozen until its replacement is reviewed.
 
 ## Review and stage
 
-Run the README checks. From the private repository root run
+Run the README checks. From the isolated review root run
 
 ```sh
 dart scripts/release_admission.dart --inventory
@@ -31,7 +36,7 @@ Schema 2 uses channel `wowgallery.sites`, a `scaffoldSha256` for common files an
 
 A changed package requires a fresh check before the protected signer reads any team key. Publication remains a separate decision. Never put the private policy, evidence or integration history into the source checkout.
 
-Use only `source/` for a clean source checkout. Rebuild it with the locked SDK and dependencies. Verify the file inventory and notices before considering a separate publication. Do not upload the enclosing directory, private Git history or review records. Keep the local decision report private. A non-empty distribution yields `signing/plugins/` with only the ordered catalog and per-ID manifest, generated script and localization. It contains no key, lock or index. An empty distribution produces no signing directory and stops the release flow. A missing approval never authorizes removal from a previous channel.
+Compare `source/` against the reviewed public revision before staging. Rebuild it with the locked SDK and dependencies. Verify the file inventory and notices before considering a separate publication. Do not upload the enclosing directory, private Git history or review records. Keep the local decision report private. A non-empty distribution yields `signing/plugins/` with only the ordered catalog and per-ID manifest, generated script and localization. It contains no key, lock or index. An empty distribution produces no signing directory and stops the release flow. A missing approval never authorizes removal from a previous channel.
 
 ## Release a reviewed upgrade
 
@@ -54,7 +59,7 @@ Exercise signed updates and rollback using the host loopback tests with the prev
 
 Keep every original signed snapshot and immutable package in restricted storage. Recheck each index and its referenced packages with `verify_repository.dart`, including earlier generations that cover rollback files. Compare against known receipts. Record subscribers, channel URLs, historical branches, release attachments, direct links, notification and recovery plans. If external history is unknown, freeze activation. Never point a public branch at a private checkout. Never reset client preferences, replace existing installs with stubs or change bytes under the same version.
 
-Use these **read-only** checks from the private checkout. The plan contains no approval. An empty P has no next generation and no archive operation.
+Use these **read-only** checks from the isolated review checkout. The plan contains no approval. An empty P has no next generation and no archive operation.
 
 ```sh
 dart scripts/catalog_transition.dart --plan <previous-directory>
