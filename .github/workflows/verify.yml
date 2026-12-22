@@ -17,16 +17,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Check landing pages and classify the complete change
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 -I .github/check_readmes.py
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        if: steps.scope.outputs.full != 'false'
         with:
           flutter-version: '3.47.7'
       - run: test "$(cat .flutter-version)" = 3.47.7
+        if: steps.scope.outputs.full != 'false'
       - run: dart pub get --enforce-lockfile
+        if: steps.scope.outputs.full != 'false'
       - run: dart analyze scripts
+        if: steps.scope.outputs.full != 'false'
       - run: dart scripts/build_source_plugins.dart --check
+        if: steps.scope.outputs.full != 'false'
       - run: git diff --exit-code
+        if: steps.scope.outputs.full != 'false'
       - run: dart scripts/catalog_contract.dart
+        if: steps.scope.outputs.full != 'false'
       - run: dart scripts/check_release.dart
+        if: steps.scope.outputs.full != 'false'
       - run: dart scripts/check_admission.dart
-      - if: hashFiles('review/admission.json') != ''
+        if: steps.scope.outputs.full != 'false'
+      - if: steps.scope.outputs.full != 'false' && hashFiles('review/admission.json') != ''
         run: dart scripts/release_admission.dart --plan
