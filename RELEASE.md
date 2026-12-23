@@ -20,7 +20,7 @@ dart scripts/release_admission.dart --plan
 dart scripts/release_admission.dart --stage <new-outside-directory>
 ```
 
-The inventory prints proposed hashes only. Review the actual changes, ownership, upstream revisions, reuse, licenses, service terms and privacy. Keep source notes under `provenance/<id>.md`. Review the shared file list and hash separately. Never promote a proposal automatically. Commit decisions to private `review/admission.json` under independent review. Never commit credentials, real samples or private correspondence.
+The inventory prints proposed hashes only. Review the actual changes, ownership, upstream revisions, reuse, licenses, service terms and privacy. Keep source notes under `provenance/<id>.md`. Review the shared file list and hash separately. Never promote a proposal automatically. A maintainer records the technical selection in private `review/admission.json`. Use L3 for new services, sensitive capabilities and reductions. Only L4 changes require an independent reviewer. Selection grants no permission to sign or publish. Never commit credentials, real samples or private correspondence.
 
 Schema 2 uses channel `wowgallery.sites`, a `scaffoldSha256` for common files and an array called `plugins`. Each row has an id, source and distribution decision. Valid decisions are approved, hold and paused. Missing rows default to hold. An approved source needs version, ordered files, inputsSha256 from the inventory, provenance, reviewer, reviewedOn (UTC calendar date), and revision (full Git hash of the reviewed implementation). The fingerprint covers file paths and bytes, including generated files, the optional source note and used helper modules. Keep shared approval and plugin approval separate.
 
