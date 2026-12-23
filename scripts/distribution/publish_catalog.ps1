@@ -11,8 +11,9 @@ param(
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/delivery.ps1"
+. "$PSScriptRoot/push_guard.ps1"
 function Assert-WowBaseline {
- if((Get-FileHash "$Distribution/index.json").Hash -ne $ExpectedIndex){throw 'Distribution changed. Reconcile and re-sign.'}
+ if((Get-FileHash "$Distribution/index.json").Hash -ne $ExpectedIndex){throw 'Distribution changed. Stop and reconcile the signed generation.'}
  $dirty=git -C $Distribution status --porcelain
  if($LASTEXITCODE -or $dirty){throw 'Use a clean distribution checkout'}
 }
@@ -33,7 +34,7 @@ function Copy-WowPredecessor([string]$Location) {
  }
 }
 function Assert-WowInputs {
- $current=& $Dart scripts/release_admission.dart --check-signing $signingRoot "$Distribution/index.json"
+ $current=& $Dart scripts/release_admission.dart --check-signing $signingRoot "$before/index.json"
  if($LASTEXITCODE -or !$current -or $current -cne $approvedInputs){throw 'Changed or unapproved signing inputs'}
 }
 function Test-WowCatalog([string]$Location,[string[]]$Options) {
@@ -56,7 +57,7 @@ function Assert-WowRemote([string]$Parent) {
 }
 function Send-WowCommit([string]$Message,[string]$Parent,[hashtable]$Allowed) {
  if((Get-WowHead) -cne $Parent){throw 'Local destination moved'}
- git -C $Distribution commit -m $Message
+ git -C $Distribution commit -m $Message | Out-Host
  if($LASTEXITCODE){throw 'Commit failed'}
  $commit=Get-WowHead
  $parents=git -C $Distribution show -s --format=%P $commit
@@ -71,10 +72,18 @@ function Send-WowCommit([string]$Message,[string]$Parent,[hashtable]$Allowed) {
    if($LASTEXITCODE -or $row -cne "100644 blob $oid`t$name"){throw 'Changed Git blob'}
  }
  $url=Assert-WowRemote $Parent
- $null=Invoke-DeliveryGate publish-sites check $Review $ConfirmRequest $gateInputs
- git -c push.followTags=false -c http.followRedirects=false -C $Distribution push $url ("${commit}:refs/heads/main")
- if($LASTEXITCODE){throw 'Publish stopped. Reconcile with main before retrying.'}
+ Assert-WowInputs
+ $hooks=New-WowPushGuard $Distribution $commit $Parent $plan.request.review.until
+ try {
+   $null=Invoke-DeliveryGate publish-sites check $Review $ConfirmRequest $gateInputs
+   git -c "core.hooksPath=$hooks" -c push.followTags=false -c http.followRedirects=false -C $Distribution push $url ("${commit}:refs/heads/main") | Out-Host
+   if($LASTEXITCODE){throw 'Publish stopped. Reconcile with main before retrying.'}
+ } finally {
+   [IO.File]::Delete((Join-Path $hooks 'pre-push'))
+   [IO.Directory]::Delete($hooks)
+ }
  $null=Assert-WowRemote $commit
+ return $commit
 }
 $stagePath=[IO.Path]::GetFullPath($Stage)
 $distPath=[IO.Path]::GetFullPath($Distribution).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
@@ -110,7 +119,7 @@ if(!$Publish -and !$ConfirmRequest) {
 if((Get-FileHash -LiteralPath "$before/index.json").Hash -ne $ExpectedIndex){throw 'Changed frozen predecessor'}
 Test-WowCatalog $before @()
 $signingRoot="$inputs/signing/plugins"
-$approvedInputs=& $Dart scripts/release_admission.dart --check-signing $signingRoot "$Distribution/index.json"
+$approvedInputs=& $Dart scripts/release_admission.dart --check-signing $signingRoot "$before/index.json"
 if($LASTEXITCODE -or $approvedInputs -cnotmatch '^[a-f0-9]{64}$'){throw 'Distribution admission failed'}
 if(!$Publish){
  if((Get-FileHash -LiteralPath "$Stage/index.json").Hash -ne $ExpectedIndex){throw 'Signing stage already changed'}
@@ -131,12 +140,13 @@ if(!$changed.Count){throw 'Nothing to publish'}
 # A prior signing decision never grants permission to send the result.
 & $Dart scripts/plugin_release_lock.dart --source-root $signingRoot --distribution $Stage
 if($LASTEXITCODE){throw 'Signed candidate differs from reviewed source lock'}
-$gateInputs=@('--source',$signingRoot,'--previous',$before,'--index',"$Stage/index.json")
+$parent=Get-WowHead
+$gateInputs=@('--source',$signingRoot,'--previous',$before,'--index',"$Stage/index.json",'--parent',$parent)
 $plan=Invoke-DeliveryGate publish-sites plan $Review '' $gateInputs
 if($plan.request.inputs.signingSha256 -cne $approvedInputs){throw 'Wrong projection'}
 if(!$ConfirmRequest){$plan|ConvertTo-Json -Depth 10;return}
 if($plan.requestSha256 -cne $ConfirmRequest){throw 'Unconfirmed candidate'}
-$parent=Get-WowHead
+if((Get-WowHead) -cne $parent){throw 'Changed initial parent'}
 $null=Assert-WowRemote $parent
 Test-WowCatalog $Distribution @('--remote')
 Assert-WowBaseline
@@ -155,17 +165,21 @@ foreach($item in $changed) {
  if($LASTEXITCODE){throw 'Cannot stage package'}
 }
 git -C $Distribution diff --cached --quiet
-if($LASTEXITCODE -eq 1){Send-WowCommit "Publish packages from $revision" $parent $allowed}elseif($LASTEXITCODE){throw 'Cannot inspect packages'}
+if($LASTEXITCODE -eq 1){$parent=Send-WowCommit "Publish packages from $revision" $parent $allowed}elseif($LASTEXITCODE){throw 'Cannot inspect packages'}
 # A missed CDN readback leaves the previous index active. Keep all old packages.
 Assert-WowInputs
 Test-WowCatalog $Stage @('--source-root',$signingRoot,'--remote','--packages-only')
 Assert-WowBaseline
 Test-WowCatalog $Distribution @('--remote')
-$parent=Get-WowHead
+if((Get-WowHead) -cne $parent){throw 'Unexpected package commit'}
+$null=Assert-WowRemote $parent
+Assert-WowInputs
 $null=Invoke-DeliveryGate publish-sites check $Review $ConfirmRequest $gateInputs
 Copy-Item "$Stage/index.json" "$Distribution/index.json" -Force
 git -C $Distribution add -- index.json
 if($LASTEXITCODE){throw 'Cannot stage index'}
-Send-WowCommit "Activate generation $($new.generation) from $revision" $parent @{'index.json'=$plan.request.inputs.indexSha256}
+$activated=Send-WowCommit "Activate generation $($new.generation) from $revision" $parent @{'index.json'=$plan.request.inputs.indexSha256}
 Test-WowCatalog $Distribution @('--remote','--source-root',$signingRoot)
+if((Get-WowHead) -cne $activated){throw 'Changed activation commit'}
+$null=Assert-WowRemote $activated
 Invoke-DeliveryGate publish-sites finish $Review $ConfirmRequest @('--output',"$Distribution/index.json")

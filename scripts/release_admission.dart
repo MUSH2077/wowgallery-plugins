@@ -72,6 +72,8 @@ const _common = [
   'scripts/distribution/POLICY.md',
   'scripts/distribution/test_delivery.py',
   'scripts/distribution/test_delivery.ps1',
+  'scripts/distribution/push_guard.ps1',
+  'scripts/distribution/test_push.ps1',
   'scripts/distribution/publish_catalog.ps1',
   'scripts/distribution/sign_catalog.ps1',
 ];

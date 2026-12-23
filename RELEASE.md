@@ -20,7 +20,7 @@ dart scripts/release_admission.dart --plan
 dart scripts/release_admission.dart --stage <new-outside-directory>
 ```
 
-The inventory prints proposed hashes only. Review the actual changes, ownership, upstream revisions, reuse, licenses, service terms and privacy. Keep source notes under `provenance/<id>.md`. Review the shared file list and hash separately. Never promote a proposal automatically. A maintainer records the technical selection in private `review/admission.json`. Use L3 for new services, sensitive capabilities and reductions. Only L4 changes require an independent reviewer. Selection grants no permission to sign or publish. Never commit credentials, real samples or private correspondence.
+The inventory prints proposed hashes only. Review the actual changes, ownership, upstream revisions, reuse, licenses, service terms and privacy. Keep source notes under `provenance/<id>.md`. Review the shared file list and hash separately. Never promote a proposal automatically. A maintainer records the technical selection in private `review/admission.json`. Use L3 for new services, sensitive capabilities and reductions. L4 release-process changes require the owner's decision, AI technical review and automated verification. Selection grants no permission to sign or publish. Never commit credentials, real samples or private correspondence.
 
 Schema 2 uses channel `wowgallery.sites`, a `scaffoldSha256` for common files and an array called `plugins`. Each row has an id, source and distribution decision. Valid decisions are approved, hold and paused. Missing rows default to hold. An approved source needs version, ordered files, inputsSha256 from the inventory, provenance, reviewer, reviewedOn (UTC calendar date), and revision (full Git hash of the reviewed implementation). The fingerprint covers file paths and bytes, including generated files, the optional source note and used helper modules. Keep shared approval and plugin approval separate.
 
@@ -40,7 +40,7 @@ Compare `source/` against the reviewed public revision before staging. Rebuild i
 
 ## Release a reviewed upgrade
 
-请先阅读[单维护者发行规则](scripts/distribution/POLICY.md)。站点仓仅操作站点身份。常规更新按 L2 确认，首次公开、目录迁移、用户数据外发和授权变化须按 L3 逐项复核。工具变更属于 L4。审核人的资格依据职责和独立性判断。任何历史放行决定均不能用于新的输入。
+请先阅读[单维护者发行规则](scripts/distribution/POLICY.md)。站点仓仅操作站点身份。常规更新按 L2 确认，首次公开、目录迁移、用户数据外发和授权变化须按 L3 逐项复核。发行工具变更由所有者决定，经 AI 技术复审和自动验证。换钥、扩权和不可逆操作单独决定。任何历史放行决定均不能用于新的输入。
 
 Verify the previous distribution with `dart scripts/verify_repository.dart <distribution>` and compare the raw index digest with the trusted continuity record. Keep the vault and evidence off CI. For a normal successor use a fresh staging path outside both repositories.
 
@@ -62,6 +62,8 @@ dart scripts/plugin_release_lock.dart --source-root $selected --distribution $st
 The default run stages the predecessor, its frozen copy at `<stage>.before` and the reviewed projection at `<stage>.inputs`. It only previews the signing request. Confirm the exact sign-sites request to sign locally once. Compare the proposal with the previous inventory. Review generation, payload, publisher, SDK limits, permissions, versions, domains and digests. Commit the exact approved subset lock in the private review checkout and recheck without `--proposal`. Keep the full integration lock separate. Do not change the signed stage.
 
 Exercise updates, user decisions, failure and rollback on loopback. Use the same paths with `-Publish -Review $deliveryReview` to preview a separate publish-sites request. Only after the owner approves that request, add `-ConfirmRequest $publishRequest`. Publication uses the staged signed bytes, never the signing key. The tool checks the remote, sends only immutable packages, verifies anonymous readback, then advances the index and rechecks the result. Stop on any failure and reconcile before requesting a new decision. Never force-push or automatically repeat signing.
+
+The publication preview pins the distribution head. Use an isolated checkout without custom push hooks. An ephemeral pre-push check requires the exact parent advertised by the remote, a single fast-forward step and an unexpired decision. Keep the review window within the earliest applicable evidence deadline. On drift or withdrawal, stop and reconcile before preparing a new decision.
 
 ## 旧目录兼容迁移 / Signed catalog continuity
 

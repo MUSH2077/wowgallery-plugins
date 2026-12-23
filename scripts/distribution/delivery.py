@@ -112,9 +112,11 @@ class Gate:
                 "Unexpected review fields")
         tier = window["tier"]
         require(tier in ("L2", "L3") and int(tier[1]) >= max(floor, minimum),
-                "Insufficient scope or independent review required")
+                "Insufficient scope or separate change decision required")
         start, self.end = utc(window["from"]), utc(window["until"])
         require(start <= now() < self.end <= start + timedelta(hours=24), "Review window closed")
+        if "evidenceUntil" in inputs:
+            require(self.end <= utc(inputs["evidenceUntil"]), "Technical evidence expires first")
         topics = PROOFS + (SPECIAL if tier == "L3" else ())
         if action in ("first-sites", "migrate-sites"):
             topics += ("continuity",)
@@ -126,7 +128,10 @@ class Gate:
         self.action = action
         self.inputs = json.loads(encode(inputs))
         self.minimum = minimum
-        self.request = dict(schema=3, repository=repo, revision=checkout(), operation=action,
+        # Bind both locations without exposing private paths in a preview.
+        locations = [os.path.normcase(str(path.resolve())) for path in (BASE, self.root)]
+        self.request = dict(schema=3, locationsSha256=sha(encode(locations)),
+                            repository=repo, revision=checkout(), operation=action,
                             inputs=self.inputs, review=window, evidence=evidence)
         self.key = sha(encode(self.request))
         self.station = Path.home()/".wowgallery"/"delivery-v3"
@@ -138,7 +143,8 @@ class Gate:
 
     def verify(self, confirmation):
         require(not os.environ.get("CI"), "CI cannot operate the release station")
-        require(confirmation == self.key and not os.path.lexists(self.root/"STOP"),
+        require(confirmation == self.key and not os.path.lexists(self.root/"STOP")
+                and not os.path.lexists(self.station/(self.key+".STOP")),
                 "Missing, withdrawn or mismatched confirmation")
         decision = load(self.root/"decision.json")
         require(decision == {"decision": "approve", "requestSha256": self.key,
@@ -212,6 +218,22 @@ def catalog(role, source, previous):
     return inputs, minimum
 
 
+def site_limits(action, inputs, parent):
+    # Dart verifies each mode receipt through the corresponding release date.
+    # Do not let a review window straddle the first evidence expiry.
+    data = load(BASE/"review/admission.json")
+    active = {p["id"]: p for p in data["plugins"] if p["distribution"] == "approved"}
+    require(active.keys() == inputs["versions"].keys(), "Selection changed")
+    dates = [row["release"]["expiresOn"] for row in active.values()]
+    if action == "migrate-sites":
+        dates.append(load(BASE/"review/migration.json")["expiresOn"])
+    if action == "publish-sites":
+        require(parent and re.fullmatch("[a-f0-9]{40}", parent), "Missing distribution parent")
+        inputs["parent"] = parent
+    expires = min(utc(day+"T00:00:00Z") for day in dates) + timedelta(days=1)
+    inputs["evidenceUntil"] = expires.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def command(args):
     action = args.action
     if args.phase == "finish":
@@ -226,6 +248,8 @@ def command(args):
     else:
         role = "base" if action == "sign-base" else "sites"
         inputs, minimum = catalog(role, args.source, args.previous)
+        if role == "sites":
+            site_limits(action, inputs, args.parent)
         if action == "publish-sites":
             inputs.update(indexSha256=digest(args.index), target=TARGET, branch="main",
                           steps=["packages", "anonymous-readback", "index"])
@@ -244,6 +268,7 @@ if __name__ == "__main__":
     parser.add_argument("phase", choices=["plan", "claim", "check", "finish"])
     for flag in ("review", "source", "previous", "index", "apk", "output"):
         parser.add_argument("--"+flag, type=Path)
+    parser.add_argument("--parent")
     parser.add_argument("--confirm")
     parser.add_argument("--expected")
     parser.add_argument("--tag")
