@@ -1,4 +1,4 @@
-# trace.moe 0.1.2 · 源码来源
+# trace.moe 0.1.3 · 源码来源
 
 提交图片，使用可选的个人密钥与裁边选项，解析集数、时间和来源链接。
 
@@ -6,4 +6,12 @@
 
 固定版条款对商业使用和转售另有明确限制。服务额度和媒体展示需独立核对。当前为待验证服务。
 
+按[相似度说明](https://github.com/soruly/trace.moe-api/blob/2e1c217c5c48a802459e41c03ead7307dcb971a1/docs/docs.md)标记低于 0.9 的候选，保留原分值和集数。服务端裁边不保证去除黑边。可先在宿主手动裁剪，插件不自动改变模式或追加请求。空值沿用匿名模式，异常密钥在上传前拒绝。
+
 源码许可与服务使用范围分别适用。参见 [NOTICE](../NOTICE)。
+
+A score below 0.9 is marked as low similarity. Scores and episode details remain visible. Crop black bars before submitting when possible. The plugin never resubmits automatically or changes the selected border mode.
+
+运行离线回归时，将 `WOWGALLERY_EXAMPLE` 设为此插件目录的绝对路径，在宿主 `client/` 运行 `flutter test <plugins-repo>/examples/tracemoe_search_test.dart`。测试只使用模拟调用。
+
+For offline regression tests, set `WOWGALLERY_EXAMPLE` to the absolute plugin directory and run `flutter test <plugins-repo>/examples/tracemoe_search_test.dart` from the host `client/`. All host responses are synthetic.

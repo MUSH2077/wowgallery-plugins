@@ -35,7 +35,10 @@ Future<dynamic> sourcePlugin(Map request) async {
   final key = credentials is Map ? credentials['apiKey'] : null;
   final headers = <String, dynamic>{};
   if (key != null && key != '') {
-    if (key is! String || key.length > 512 || RegExp(r'[\r\n]').hasMatch(key))
+    if (key is! String ||
+        key.length > 512 ||
+        key.trim() != key ||
+        RegExp(r'[\x00-\x20\x7f]').hasMatch(key))
       return searchError('auth');
     headers['x-trace-key'] = key;
   }
@@ -111,7 +114,11 @@ Future<dynamic> sourcePlugin(Map request) async {
       if (score != null)
         'score': <String, dynamic>{
           'value': score,
-          'label': 'trace.moe similarity (0–1)',
+          // The service warns that scores below 90% are likely incorrect.
+          // Preserve the result and its raw score for the user's comparison.
+          'label': score < 0.9
+              ? 'trace.moe · 低相似度 / Low similarity (0–1)'
+              : 'trace.moe similarity (0–1)',
         },
       if (thumbnail != null &&
           [
