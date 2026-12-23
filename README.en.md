@@ -32,13 +32,28 @@ Looking for the Android app? [Download the signed host](https://github.com/MUSH2
 
 Image search can send the selected image to an external service. Check the destination and usage rights before submitting. TinEye and Lenso send the image again when you request another page. Never include personal credentials in a contribution.
 
-## Local verification
+## Your first plugin
 
-From the repository root, use the Dart SDK bundled with the Flutter version pinned in [.flutter-version](.flutter-version). Local checks use synthetic data and do not require an account or signing key.
+[Fork to PR](CONTRIBUTING.md#first-plugin) · [Four starter files](examples/minimal/) · [Test with the host](CONTRIBUTING.md#host-smoke)
+
+Use the Dart SDK bundled with the Flutter version in [.flutter-version](.flutter-version). From this checkout alone, run the commands below. After dependency resolution the example runs offline without a device, account or publisher key.
 
 ```sh
 dart pub get --enforce-lockfile
-dart scripts/build_source_plugins.dart
+dart scripts/check_example.dart
+```
+
+Look for `Still water` after the description, list, detail and failure checks. This uses a temporary directory. On a short branch, run `dart scripts/create_plugin.dart river-art` with an unused ID to create `plugins/river-art/` and register it in the source list. The example itself stays outside the published catalog.
+
+## Local verification
+
+After editing inputs, run `dart scripts/build_source_plugins.dart`, review the generated changes and commit intended files. Run the following checks on a clean branch. Release regression tests use disposable test keys.
+
+```sh
+dart pub get --enforce-lockfile
+python -I scripts/check_sdk_snapshot.py
+dart scripts/check_example.dart
+dart scripts/build_source_plugins.dart --check
 dart scripts/catalog_contract.dart
 dart scripts/check_release.dart
 dart scripts/check_admission.dart

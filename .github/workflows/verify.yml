@@ -47,6 +47,9 @@ jobs:
         if: steps.scope.outputs.full != 'false'
       - run: dart analyze scripts
         if: steps.scope.outputs.full != 'false'
+      - name: Exercise the offline starter in a temporary source catalog
+        if: steps.scope.outputs.full != 'false'
+        run: dart scripts/check_example.dart
       - run: dart scripts/build_source_plugins.dart --check
         if: steps.scope.outputs.full != 'false'
       - run: git diff --exit-code

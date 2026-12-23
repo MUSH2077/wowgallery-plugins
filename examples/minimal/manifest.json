@@ -1,0 +1,18 @@
+{
+  "id": "example-gallery",
+  "name": "Offline gallery",
+  "nameKey": "name",
+  "version": "0.1.0",
+  "publisher": "wowgallery.sites",
+  "sdkMajor": 1,
+  "sdk": {
+    "min": "1.22.3",
+    "maxExclusive": "2.0.0"
+  },
+  "entry": "main.dart",
+  "role": "content",
+  "category": "online",
+  "permissions": [],
+  "domains": [],
+  "requiredHostCapabilities": []
+}

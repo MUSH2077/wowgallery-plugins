@@ -32,13 +32,28 @@
 
 搜图可能向外部服务发送所选图片，请先确认接收方和图片使用权限。TinEye 与 Lenso 在翻页时会再次提交图片。请勿将个人凭据写入源码或测试样例。
 
-## 本地验证
+## 第一个插件
 
-使用 [.flutter-version](.flutter-version) 指定的 Flutter 所带 Dart SDK，从仓库根目录运行以下命令。本地检查使用测试数据，无需登录站点或提供签名私钥。
+[从 Fork 到 PR](CONTRIBUTING.md#first-plugin) · [四个模板文件](examples/minimal/) · [在真实宿主中测试](CONTRIBUTING.md#host-smoke)
+
+只需本仓和 [.flutter-version](.flutter-version) 指定的 Flutter 所带 Dart。在仓库根目录运行以下命令。首次获取依赖后，样例离线运行，不需要设备、账号或发布密钥。
 
 ```sh
 dart pub get --enforce-lockfile
-dart scripts/build_source_plugins.dart
+dart scripts/check_example.dart
+```
+
+看到 `Still water` 表示声明、列表、详情和错误路径通过。检查在临时目录运行。要开始写自己的内容插件，在短分支执行 `dart scripts/create_plugin.dart river-art`，把 `river-art` 换成未使用的 ID。命令会生成 `plugins/river-art/` 并登记到源码清单。样例本身不会出现在已发布插件中。
+
+## 本地验证
+
+修改输入后运行 `dart scripts/build_source_plugins.dart`，检查生成差异并提交预期文件。接着在干净的分支上运行以下检查。发布回归使用一次性测试密钥。
+
+```sh
+dart pub get --enforce-lockfile
+python -I scripts/check_sdk_snapshot.py
+dart scripts/check_example.dart
+dart scripts/build_source_plugins.dart --check
 dart scripts/catalog_contract.dart
 dart scripts/check_release.dart
 dart scripts/check_admission.dart
