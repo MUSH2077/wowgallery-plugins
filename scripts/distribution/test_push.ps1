@@ -1,8 +1,8 @@
 # Disposable repositories and file transport only. No team credentials or network.
 $ErrorActionPreference='Stop'
-$env:GIT_ALLOW_PROTOCOL='file'
-$env:GIT_CONFIG_NOSYSTEM='1'
-$env:GIT_CONFIG_GLOBAL=if($IsWindows){'NUL'}else{'/dev/null'}
+$savedProtocol=$env:GIT_ALLOW_PROTOCOL
+$savedSystem=$env:GIT_CONFIG_NOSYSTEM
+$savedGlobal=$env:GIT_CONFIG_GLOBAL
 . "$PSScriptRoot/push_guard.ps1"
 $root=[IO.Directory]::CreateTempSubdirectory('catalog-guard-test-').FullName
 $work=Join-Path $root 'work'
@@ -12,6 +12,9 @@ function Invoke-LocalGit {
   return $result
 }
 try {
+  $env:GIT_ALLOW_PROTOCOL='file'
+  $env:GIT_CONFIG_NOSYSTEM='1'
+  $env:GIT_CONFIG_GLOBAL=if($IsWindows){'NUL'}else{'/dev/null'}
   [void][IO.Directory]::CreateDirectory($work)
   Invoke-LocalGit init --quiet --initial-branch=main
   Invoke-LocalGit commit --quiet --allow-empty -m base
@@ -40,6 +43,9 @@ try {
     }
   }
 } finally {
+  $env:GIT_ALLOW_PROTOCOL=$savedProtocol
+  $env:GIT_CONFIG_NOSYSTEM=$savedSystem
+  $env:GIT_CONFIG_GLOBAL=$savedGlobal
   # This randomly created fixture contains only test objects.
   $full=[IO.Path]::GetFullPath($root)
   if((Split-Path $full -Leaf) -like 'catalog-guard-test-*' -and
