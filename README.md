@@ -67,7 +67,7 @@ git diff --exit-code
 
 维护者请按[独立发布流程](RELEASE.md)完成签名和回读。原创部分采用 [Apache-2.0](LICENSE)。请查看[署名](NOTICE)、[贡献要求](CONTRIBUTING.md)与[安全说明](SECURITY.md)。
 
-旧目录迁移保留签名代次、历史版本及回退包。缩减范围需另行批准，空清单不得签发。详见[迁移流程](RELEASE.md)。
+旧目录迁移保留签名代次、历史版本及回退包。缩减范围按 [L3](scripts/distribution/POLICY.md) 单独审核，由一名维护者核实迁移和恢复证据后决定。空清单不得签发。详见[迁移流程](RELEASE.md)。
 
 团队分发逐一核对每种运行模式下的能力、权限和验收证据。未审核的自动回退、上传或写操作会阻止整个包进入签名目录。维护者可在隔离复核副本运行 `dart scripts/release_admission.dart --coverage` 查看缺项。详见[审核流程](RELEASE.md)。
 
