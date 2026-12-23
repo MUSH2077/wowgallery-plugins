@@ -1,0 +1,62 @@
+{
+  "id": "danbooru-read",
+  "name": "Danbooru Read",
+  "nameKey": "name",
+  "version": "0.1.0",
+  "publisher": "wowgallery.sites",
+  "sdkMajor": 1,
+  "sdk": {
+    "min": "1.22.3",
+    "maxExclusive": "2.0.0"
+  },
+  "entry": "main.dart",
+  "role": "content",
+  "category": "online",
+  "permissions": [
+    "http"
+  ],
+  "domains": [
+    "safebooru.donmai.us",
+    "cdn.donmai.us"
+  ],
+  "requiredHostCapabilities": [
+    "http.redirectPolicy"
+  ],
+  "i18n": {
+    "defaultLocale": "en",
+    "locales": {
+      "en": {
+        "name": "Danbooru Read",
+        "home": "General · Adults only",
+        "browseQueryGroup": "Source filters",
+        "browseLoadedGroup": "Loaded items",
+        "missing": "Work not found",
+        "unsupported": "This source is read-only",
+        "works": "Works",
+        "scope": "One tag, General-rated images only. Age 18+ required.",
+        "query": "Invalid tag, page or work",
+        "not_found": "Work unavailable",
+        "rate_limited": "Please try again later",
+        "blocked": "Request declined",
+        "network": "Service unavailable",
+        "content": "Invalid response"
+      },
+      "zh-Hans": {
+        "name": "Danbooru 只读",
+        "home": "一般级图片 · 仅限成人",
+        "browseQueryGroup": "来源筛选",
+        "browseLoadedGroup": "已加载作品",
+        "missing": "未找到作品",
+        "unsupported": "此来源仅支持读取",
+        "works": "作品",
+        "scope": "仅支持单个标签和一般级图片，仅限年满 18 岁使用。",
+        "query": "标签、页码或作品无效",
+        "not_found": "作品不可用",
+        "rate_limited": "达到请求限制，请稍后再试",
+        "blocked": "服务已拒绝请求",
+        "network": "服务暂不可用",
+        "content": "服务响应格式异常"
+      }
+    }
+  }
+}
