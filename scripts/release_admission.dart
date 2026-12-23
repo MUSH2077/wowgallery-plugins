@@ -67,6 +67,11 @@ const _common = [
   'scripts/verify_repository.dart',
   'scripts/release_admission.dart',
   'scripts/release_surface.dart',
+  'scripts/distribution/delivery.py',
+  'scripts/distribution/delivery.ps1',
+  'scripts/distribution/POLICY.md',
+  'scripts/distribution/test_delivery.py',
+  'scripts/distribution/test_delivery.ps1',
   'scripts/distribution/publish_catalog.ps1',
   'scripts/distribution/sign_catalog.ps1',
 ];

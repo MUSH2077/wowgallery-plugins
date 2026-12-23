@@ -6,8 +6,8 @@ Develop against public main. Build, analyze and test from a public checkout.
 For a delivery review, start an isolated checkout at the exact public revision
 and supply the required restricted evidence there. Never publish the evidence
 or the checkout wholesale. Changes to the scaffold invalidate earlier
-inventory approvals. A staged export is a verification input only. Keep the
-previous first-delivery workflow frozen until its replacement is reviewed.
+inventory approvals. A staged export is a verification input only. Keep retired requests and ledgers frozen. Never reuse a prior approval.
+See the [tiered delivery policy](scripts/distribution/POLICY.md).
 
 ## Review and stage
 
@@ -40,18 +40,28 @@ Compare `source/` against the reviewed public revision before staging. Rebuild i
 
 ## Release a reviewed upgrade
 
-Verify the previous distribution with `dart scripts/verify_repository.dart <distribution>` and compare its index hash with a trusted receipt. Use the team signing account only for an authorized release. Keep the signing workspace and private keys off CI. Choose a fresh path with an existing parent outside both checkouts.
+请先阅读[单维护者发行规则](scripts/distribution/POLICY.md)。站点仓仅操作站点身份。常规更新按 L2 确认，首次公开、目录迁移、用户数据外发和授权变化须按 L3 逐项复核。工具变更属于 L4。审核人的资格依据职责和独立性判断。任何历史放行决定均不能用于新的输入。
+
+Verify the previous distribution with `dart scripts/verify_repository.dart <distribution>` and compare the raw index digest with the trusted continuity record. Keep the vault and evidence off CI. For a normal successor use a fresh staging path outside both repositories.
 
 ```powershell
-./scripts/distribution/publish_catalog.ps1 -Distribution $distribution -Stage $stage -Dart $dart -ExpectedIndex $previousDigest
+$preflight = @{
+  Distribution = $distribution
+  Stage = $stage
+  Dart = $dart
+  ExpectedIndex = $previousDigest
+}
+./scripts/distribution/publish_catalog.ps1 @preflight -Review $signingReview
+# Only after a decision for sign-sites, repeat with the confirmed digest
+./scripts/distribution/publish_catalog.ps1 @preflight -Review $signingReview -ConfirmRequest $signRequest
 $selected = "$stage.inputs/signing/plugins"
 dart scripts/verify_repository.dart $stage --source-root $selected
 dart scripts/plugin_release_lock.dart --source-root $selected --distribution $stage --proposal
 ```
 
-The default command signs locally. It authenticates the baseline, stages the approved inputs at `<stage>.inputs`, checks removals before key access and binds signing to those bytes. Compare the proposal with the previous reviewed inventory. Independently approve generation, payload, identity, version, hashes, SDK bounds, permissions and domains in private `review/distribution.lock.json`. Recheck without `--proposal`. The full integration baseline continues to use `plugins/release.lock.json` and the existing `--source` comparison. Never substitute the full lock for the reviewed subset.
+The default run stages the predecessor, its frozen copy at `<stage>.before` and the reviewed projection at `<stage>.inputs`. It only previews the signing request. Confirm the exact sign-sites request to sign locally once. Compare the proposal with the previous inventory. Review generation, payload, publisher, SDK limits, permissions, versions, domains and digests. Commit the exact approved subset lock in the private review checkout and recheck without `--proposal`. Keep the full integration lock separate. Do not change the signed stage.
 
-Exercise signed updates and rollback using the host loopback tests with the previous and candidate catalogs. Keep previous immutable packages and user instances. Only after explicit publication authorization, a fresh invocation with `-Publish` checks the expected remote and branch, uploads immutable packages, verifies anonymous readback, and finally advances the signed index. A failed readback or divergent branch stops the process. Reconcile before retrying. Never force-push.
+Exercise updates, user decisions, failure and rollback on loopback. Use the same paths with `-Publish -Review $deliveryReview` to preview a separate publish-sites request. Only after the owner approves that request, add `-ConfirmRequest $publishRequest`. Publication uses the staged signed bytes, never the signing key. The tool checks the remote, sends only immutable packages, verifies anonymous readback, then advances the index and rechecks the result. Stop on any failure and reconcile before requesting a new decision. Never force-push or automatically repeat signing.
 
 ## 旧目录兼容迁移 / Signed catalog continuity
 
@@ -65,7 +75,7 @@ Use these **read-only** checks from the isolated review checkout. The plan conta
 dart scripts/catalog_transition.dart --plan <previous-directory>
 ```
 
-With a nonempty P and a reduced listing, review the exact plan independently. A separate private `review/migration.json` must contain the unchanged plan in `transition`, decision `approved`, reviewer, reviewedOn, expiresOn, archiveReceipt, channelHistory, clientEvidence and notification. Use UTC calendar dates and verifiable references. Reconfirm package rights for every retained or reintroduced item. A change to the predecessor, policy, ordered package selection or archive list requires another decision. The tool checks structure and binding. The reviewer confirms the evidence.
+With a nonempty P and a reduced listing, record a separate L3 decision on the exact migration plan. A separate private `review/migration.json` must contain the unchanged plan in `transition`, decision `approved`, reviewer, reviewedOn, expiresOn, archiveReceipt, channelHistory, clientEvidence and notification. Use UTC calendar dates and verifiable references. Reconfirm package rights for every retained or reintroduced item. A change to the predecessor, policy, ordered package selection or archive list requires another decision. The tool checks structure and binding. The reviewer confirms the evidence.
 
 Build the projections with `--stage`. Use the following preflight with a fresh, nonexistent candidate directory outside the source, previous repository and input projections. The migration path has no network or publish mode.
 
@@ -74,7 +84,7 @@ $selected = "$inputs/signing/plugins"
 dart scripts/catalog_transition.dart --check-migration $previous $selected $candidate
 ```
 
-Only in a separately authorized signing session, use `sign_catalog.ps1` with `-Role sites -MigrationFrom $previous -Source $selected -Output $candidate -Dart $dart -Packages .dart_tool/package_config.json`. The signer checks the same decision, builds a sibling temporary directory, verifies it, then renames it. The candidate contains just the new signed index and selected packages. It contains no Git history, old index or unlisted packages. The old checkout remains intact. Review the distribution lock as for a normal upgrade.
+Only in a separately authorized signing session, use `sign_catalog.ps1` with `-Role sites -MigrationFrom $previous -Source $selected -Output $candidate -Dart $dart -Packages .dart_tool/package_config.json -Review $migrationReview` for a preview. Add `-ConfirmRequest` with the approved migrate-sites digest only after checking the plan. The signer checks the same decision, builds a sibling temporary directory, verifies it, then renames it. The candidate contains just the new signed index and selected packages. It contains no Git history, old index or unlisted packages. The old checkout remains intact. Review the distribution lock as for a normal upgrade.
 
 ```powershell
 dart scripts/catalog_transition.dart --verify-migration $previous $selected $candidate
@@ -89,3 +99,10 @@ Before activation, test the original and candidate snapshots on loopback. Check 
 A ZIP encoder update can change timestamps without changing the plugin. Keep the signed predecessor intact. For each unchanged version the tool verifies the indexed path, digest, publisher signature and two files against the normalized source snapshot. It retains the original archive in place, or copies its verified bytes during migration. Missing or damaged packages require the authentic predecessor. A payload change requires a new version and review. A removed entry remains subject to its historical version floor.
 
 ZIP 编码器升级可能改变时间戳。请保留完整的上一代签名目录。同版本包须通过路径、摘要、发布者签名校验，清单和入口源码也须与规范化后的审核快照逐字节一致。原地升级会保留原包，迁移则复制已验证的原始字节。缺包或损坏时需恢复可信原件，内容变化时需升版重审。已撤下条目仍受历史版本下限约束。
+
+
+## First activation / 首次开放
+
+The normal publisher requires a verified existing main and index. It cannot bootstrap a channel or change visibility. For a fresh destination, use the separately reviewed controlled first-delivery procedure. Treat opening visibility, exposing the package and activating the index as explicit steps in the L3 request. Bind the repository ID, empty starting state, immutable package and index, generation, publisher, host, exact commits, execution window and recovery plan. Check the window and withdrawal before each step. A new decision is required after interruption. Never infer delivery consent from an issue, a signing receipt or a successful rehearsal.
+
+首次开放使用独立受控入口，常规更新不能代替。L3 允许一名维护者在专项证据完整时决定明确列出的操作。公开仓库、写入包和激活目录均须事先列明。先匿名直读核对包，再写索引并回读验签。读到新代次的客户端不能靠退订回到旧镜像。失败立即停止，先核对真实进度。保留历史下限，另审后续记录。首发不授予以后更新权限。
