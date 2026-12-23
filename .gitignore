@@ -47,3 +47,15 @@ key.properties
 *.aab
 *.dump
 .DS_Store
+__pycache__/
+*.wgbackup
+*.claim.json
+*.draft-attempt
+.local-private/
+*.local.json
+local-markers.json
+devices.local.json
+samples.local.json
+cookies.txt
+gallery-dl.conf
+bugreport-*.zip
