@@ -311,8 +311,8 @@ Future<dynamic> sourcePlugin(Map request) async {
   final config = request['config'];
   final mode = config is Map ? config['mode'] ?? 'auto' : 'auto';
   if (!['auto', 'anonymous', 'api'].contains(mode)) return snError('query');
-  if (mode == 'anonymous' ||
-      mode == 'auto' && (key is! String || key.trim().isEmpty)) {
+  // A malformed stored credential must never cause an automatic web upload.
+  if (mode == 'anonymous' || mode == 'auto' && (key == null || key == '')) {
     final response = await searchUpload(
       request,
       'https://saucenao.com/search.php',
@@ -325,9 +325,10 @@ Future<dynamic> sourcePlugin(Map request) async {
     return data is String ? snAnonymous(data) : snError('content');
   }
   if (key is! String ||
-      key.trim().isEmpty ||
+      key.isEmpty ||
       key.length > 512 ||
-      RegExp(r'[\r\n]').hasMatch(key))
+      key.trim() != key ||
+      RegExp(r'[\x00-\x20\x7f]').hasMatch(key))
     return snError('auth');
   final response = await hostCall('imageUpload', <String, dynamic>{
     'inputHandle': p['inputHandle'],
