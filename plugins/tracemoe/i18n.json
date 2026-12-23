@@ -4,7 +4,7 @@
     "zh-Hans": {
       "name": "trace.moe",
       "cutBorders": "黑边处理",
-      "cutBordersHint": "同时检索原图与裁边图可能消耗两次额度",
+      "cutBordersHint": "有黑边时，建议先手动裁剪。双查询可能消耗两次额度，低于 0.9 的结果容易误判。",
       "originalOnly": "只搜索原图",
       "croppedOnly": "只搜索裁边图",
       "both": "搜索原图和裁边图",
@@ -23,7 +23,7 @@
     "en": {
       "name": "trace.moe",
       "cutBorders": "Black borders",
-      "cutBordersHint": "Searching both variants may consume two credits",
+      "cutBordersHint": "Crop black bars manually when possible. Searching both variants may use two credits. Scores below 0.9 are often inaccurate.",
       "originalOnly": "Original only",
       "croppedOnly": "Cropped only",
       "both": "Original and cropped",
