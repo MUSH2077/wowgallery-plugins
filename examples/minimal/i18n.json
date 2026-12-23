@@ -1,0 +1,21 @@
+{
+  "defaultLocale": "en",
+  "locales": {
+    "en": {
+      "name": "Offline gallery",
+      "home": "Collection",
+      "browseQueryGroup": "Source filters",
+      "browseLoadedGroup": "Loaded items",
+      "missing": "Work not found",
+      "unsupported": "Unsupported operation"
+    },
+    "zh-Hans": {
+      "name": "离线画廊",
+      "home": "作品集",
+      "browseQueryGroup": "来源筛选",
+      "browseLoadedGroup": "已加载作品",
+      "missing": "未找到作品",
+      "unsupported": "不支持此操作"
+    }
+  }
+}

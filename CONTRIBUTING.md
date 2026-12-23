@@ -1,5 +1,98 @@
 # Contributing
 
+<a id="first-plugin"></a>
+## 从 Fork 到第一个插件 / Your first plugin
+
+在 GitHub 上 Fork 本仓，将 `YOUR_ACCOUNT` 替换成用户名。使用 [.flutter-version](.flutter-version) 中 Flutter 所带的 Dart 和 Python 3.11+。首次尝试只需要本仓。以下命令在个人分支创建零权限的离线内容源。
+
+Fork this repository on GitHub. Replace `YOUR_ACCOUNT` below. Use Dart from the pinned Flutter SDK and Python 3.11+. This walkthrough creates a zero-permission content source on your branch. The host checkout is optional.
+
+```sh
+git clone https://github.com/YOUR_ACCOUNT/wowgallery-plugins.git
+cd wowgallery-plugins
+git remote add upstream https://github.com/MUSH2077/wowgallery-plugins.git
+git fetch upstream main
+git switch --no-track -c feat/river-art upstream/main
+dart pub get --enforce-lockfile
+dart scripts/check_example.dart
+dart scripts/create_plugin.dart river-art
+dart scripts/build_source_plugins.dart --check
+dart scripts/catalog_contract.dart
+git status --short
+```
+
+预期只有 `plugins/catalog.json` 和 `plugins/river-art/` 发生变化。使用以小写字母开头、最多 64 位的小写字母、数字和连字符作为 ID。重复 ID、保留名和已有目录会被拒绝。模板返回一条名为 `Still water` 的合成作品记录，不请求媒体。
+
+Expect changes only in `plugins/catalog.json` and `plugins/river-art/`. Choose an unused ID of up to 64 lowercase letters, digits and hyphens, starting with a letter. The generator rejects reserved IDs and existing directories. The example returns one synthetic work named `Still water` without fetching media.
+
+| File | 改动位置 / What you own |
+| --- | --- |
+| [manifest.json](examples/minimal/manifest.json) | 身份、版本、SDK 范围、权限和精确域名。Identity, SDK range, grants and exact domains. |
+| [implementation.dart](examples/minimal/implementation.dart) | `describe` 声明入口和操作，`browse` 返回列表，`getWork` 按 ID 读取详情。Advertise only implemented operations. Return a null cursor on the last page. |
+| [i18n.json](examples/minimal/i18n.json) | 中英文名称、栏目和错误信息。Keep both languages and stable message keys. |
+| [build.json](examples/minimal/build.json) | 有序的同目录输入。Keep an ordered list of local parts. |
+| `main.dart` | 由工具生成，连同清单中的 `i18n` 一起提交。Regenerate and commit both outputs. Never edit the entry manually. |
+
+已有能力只改本站点源码。对照[协议](PLUGIN_CONTRACT.md)检查授权域名和声明。搜图引擎使用独立的 `imageSearch` 角色，参考 [AnimeTrace](plugins/animetrace/) 的声明和预检，避免把内容源直接改成上传服务。新增宿主能力先在[宿主仓](https://github.com/MUSH2077/wowgallery-app)讨论兼容方案。
+
+Reuse the [existing contract](PLUGIN_CONTRACT.md) for site-only changes. For an image search provider, review the separate `imageSearch` role and preflight in [AnimeTrace](plugins/animetrace/). Discuss new host primitives upstream before changing SDK snapshots.
+
+<a id="host-smoke"></a>
+## 可选的宿主集成测试 / Optional host check
+
+修改示例行为之前运行。将可信的公开宿主检出到同级 `wowgallery-app`，按[开发指南](https://github.com/MUSH2077/wowgallery-app/blob/main/docs/development.md)准备固定的 Flutter 工具链。从插件仓根目录开始，选择一个终端执行。宿主依赖已经准备好时跳过 `flutter pub get`。
+
+Run before customizing the sample. Check out a trusted public host as a sibling named `wowgallery-app` and use the [host toolchain](https://github.com/MUSH2077/wowgallery-app/blob/main/REBUILD.md). Start in the plugin repository. Pick one shell and skip `flutter pub get` if the host is already prepared.
+
+**PowerShell**
+
+```powershell
+python -I scripts/check_sdk_snapshot.py --peer ../wowgallery-app
+$env:WOWGALLERY_EXAMPLE = (Resolve-Path ./plugins/river-art).Path
+$testFile = (Resolve-Path ./examples/host_smoke_test.dart).Path
+Push-Location ../wowgallery-app/client
+try {
+  flutter pub get --enforce-lockfile
+  flutter test --no-pub --concurrency=1 "$testFile"
+} finally {
+  Pop-Location
+}
+```
+
+**Bash**
+
+```sh
+python -I scripts/check_sdk_snapshot.py --peer ../wowgallery-app
+export WOWGALLERY_EXAMPLE="$PWD/plugins/river-art"
+test_file="$PWD/examples/host_smoke_test.dart"
+(cd ../wowgallery-app/client && flutter pub get --enforce-lockfile && flutter test --no-pub --concurrency=1 "$test_file")
+```
+
+[宿主测试](examples/host_smoke_test.dart)在临时目录使用模拟偏好设置和内存中的包。它通过真实的 `PluginRuntime` 与 `SourceRegistry` 执行生成入口，检查中文栏目、列表、详情、缺失 ID 和角色越界。只对已审查的本地代码运行。无需修改宿主、连接手机、构建 APK 或签名。
+
+The [host test](examples/host_smoke_test.dart) runs the generated entry through the actual interpreter and registry with mock preferences and an in-memory package. It covers Chinese labels, list, detail, unknown IDs and role rejection. Only run trusted test code. Signed installation, device UI and live services are outside this test.
+
+## 提交前 / Before opening a PR
+
+将示例替换为实际站点，补充合成测试及 `provenance/river-art.md` 中的接口来源、许可、认证和数据去向。修改输入后重新生成，已发布内容变化需升版。只练习时在自己的 Fork 停下，不向上游提交演示站点。
+
+Replace the example with your implementation, add synthetic tests and document provenance, license, authentication and destinations in `provenance/river-art.md`. Bump the version when published content changes. Keep tutorial-only branches in your fork.
+
+```sh
+dart scripts/build_source_plugins.dart
+git diff --check
+git add plugins/catalog.json plugins/river-art provenance/river-art.md
+git diff --cached --check
+git diff --cached --stat
+git commit -m "feat: add river-art content source"
+```
+
+检查并加入相应测试，按 [README](README.md) 完成本地验证。运行 `git push -u origin HEAD`，向本仓 `main` 提交 PR 并附脱敏结果。首次 CI 可能需要维护者放行。示例里的 `wowgallery.sites` 仅对应本仓源码审核。独立分发需使用自己的发布者身份、密钥和目录。
+
+Include your tests in the commit. Run [local verification](README.en.md) and push with `git push -u origin HEAD`. Open a PR against upstream `main` with sanitized evidence. A maintainer may need to approve the first CI run. The starter uses `wowgallery.sites` for this source review channel. Independent publishers need their own identity, key and catalog.
+
+## Review checklist
+
 Use a short-lived branch from main and a focused pull request. Explain the user-visible change, affected permissions and compatibility. Add a failing regression test for defects, run the checks in the README, and attach a sanitized summary. Use only synthetic data. Never submit private settings, real accounts, extracted tokens, device captures or build caches.
 
 Original contributions are submitted under Apache-2.0. Record provenance, upstream revision, modifications and licensing for third-party material. Keep copyright and license notices. Service-specific changes must identify their permitted use, hosts, authentication method and data flows. Undocumented credentials and bypasses are unacceptable.

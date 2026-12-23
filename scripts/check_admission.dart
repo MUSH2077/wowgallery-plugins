@@ -510,6 +510,11 @@ Future<void> main() async {
     final fresh = AdmissionInputs(pub);
     check(
       fresh.ids.length == 6 &&
+          File('${pub.path}/scripts/check_example.dart').existsSync() &&
+          File('${pub.path}/scripts/create_plugin.dart').existsSync() &&
+          File('${pub.path}/examples/host_smoke_test.dart').existsSync() &&
+          File('${pub.path}/examples/minimal/implementation.dart')
+              .existsSync() &&
           File('${pub.path}/.github/check_readmes.py').existsSync() &&
           File('${pub.path}/scripts/check_sdk_snapshot.py').existsSync() &&
           File('${pub.path}/plugins/sdk/entry.dart').existsSync() &&
