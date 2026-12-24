@@ -2560,7 +2560,7 @@ Future<Map> biliVideoSubtitles(Map p, Map session) async {
     final key = biliString(row['id_str'] ?? row['id']);
     final language = biliString(row['lan']), label = biliString(row['lan_doc']);
     final locator = biliString(row['subtitle_url']);
-    final url = Uri.tryParse(biliUrl(locator));
+    final url = Uri.tryParse(biliUrl(locator, allowBiliimg: true));
     if (!biliId(key) || locators.containsKey(key) ||
         language.isEmpty || language.length > 32 || label.isEmpty ||
         label.length > 120 || url == null || url.scheme != 'https' ||

@@ -30,16 +30,19 @@ String biliHtml(String text) => text
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-String biliUrl(dynamic raw) {
+String biliUrl(dynamic raw, {bool allowBiliimg = false}) {
   var value = biliString(raw);
   if (value.startsWith('//')) value = 'https:$value';
   if (value.startsWith('http://')) value = 'https://' + value.substring(7);
   final uri = Uri.tryParse(value);
+  final allowedHost = uri != null &&
+      (uri.host.endsWith('.hdslb.com') ||
+          (allowBiliimg && uri.host.endsWith('.biliimg.com')));
   if (uri == null ||
       uri.scheme != 'https' ||
       uri.port != 443 ||
       uri.userInfo.isNotEmpty ||
-      !uri.host.endsWith('.hdslb.com'))
+      !allowedHost)
     return '';
   return uri.toString();
 }
@@ -4516,7 +4519,7 @@ Future<Map> biliVideoSubtitles(Map p, Map session) async {
     final key = biliString(row['id_str'] ?? row['id']);
     final language = biliString(row['lan']), label = biliString(row['lan_doc']);
     final locator = biliString(row['subtitle_url']);
-    final url = Uri.tryParse(biliUrl(locator));
+    final url = Uri.tryParse(biliUrl(locator, allowBiliimg: true));
     if (!biliId(key) || locators.containsKey(key) ||
         language.isEmpty || language.length > 32 || label.isEmpty ||
         label.length > 120 || url == null || url.scheme != 'https' ||

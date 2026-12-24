@@ -233,4 +233,53 @@ void main() {
     expect(stored['bili_jct'], 'csrf456');
     expect(stored.containsKey('evil_extra'), isFalse);
   });
+
+  test('videoSubtitles accepts *.biliimg.com subtitle URLs', () async {
+    const runtime = PluginRuntime();
+    final harness = _BiliOfflineHarness()..login();
+    const bvid = 'BV1xx411c7mD';
+    harness.replies['/x/web-interface/view'] = {
+      'code': 0,
+      'data': {
+        'bvid': bvid,
+        'aid': 123,
+        'cid': 10001,
+        'title': 'Synthetic Video',
+        'pic': 'https://i0.hdslb.com/bfs/archive/cover.jpg',
+        'duration': 120,
+        'owner': {'mid': 9, 'name': 'Creator', 'face': 'https://i0.hdslb.com/bfs/face/a.jpg'},
+        'pages': [
+          {'cid': 10001, 'page': 1, 'part': 'P1', 'duration': 120},
+        ],
+      },
+    };
+    harness.replies['/x/player/wbi/v2'] = {
+      'code': 0,
+      'data': {
+        'subtitle': {
+          'subtitles': [
+            {
+              'id': 501,
+              'lan': 'zh-CN',
+              'lan_doc': '中文',
+              'subtitle_url': '//aisubtitle.biliimg.com/bfs/subtitle/501.json',
+            },
+          ],
+        },
+      },
+    };
+    final res = Map<String, dynamic>.from(
+      await runtime.execute(
+        source: sourceFile.readAsStringSync(),
+        request: {
+          'operation': 'videoSubtitles',
+          'parameters': {'workId': 'video:$bvid', 'assetId': '10001'},
+        },
+        host: harness.host,
+      ) as Map,
+    );
+    final tracks = (res['tracks'] as List).cast<Map>();
+    expect(tracks, hasLength(1));
+    expect(tracks.single['id'], '501');
+  });
 }
