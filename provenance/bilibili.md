@@ -1,0 +1,18 @@
+# Bilibili 1.6.13 · 源码来源与合规说明
+
+本插件作为 `wowgallery.sites` 公开源码候选迁入（当前默认 `distribution: hold`，需另行完成按模式实网核验与 L3 决定后方可签发投放）。版本 `1.6.13` 严格高于历史站点连续性下限 `1.6.12`。
+
+## 协议与参考来源
+- 公开 Web / 移动端接口协议参考社区开源文档 [SocialSisterYi/bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)（仅参考公开接口字段、WBI 签名与错误码约定，未打包任何第三方代码、私密凭据或默认账号）。
+- 全部请求构造、WBI 签名计算、状态确认写前读校验与媒体解析逻辑均由本仓 Dart 源码独立实现。
+
+## 权限、域名与隐私边界
+- **权限**：`http`、`auth`、`secrets`、`download`、`commentUpload`（均为声明式宿主受限桥接，无硬编码密钥或内置账号）。
+- **官方域名**：`api.bilibili.com`、`comment.bilibili.com`、`www.bilibili.com`、`t.bilibili.com`、`space.bilibili.com`、`passport.bilibili.com`、`account.bilibili.com`、`*.hdslb.com`、`*.biliimg.com`、`*.bilivideo.com`、`*.bilivideo.cn`。
+- **历史精简**：`1.6.13` 已移除私有版中 5 个源码零引用的历史 PCDN 边缘域名（`txl3/5/6.nexitech.cn`、`zz12/13.yirujs.com`），后续将在宿主与 SDK 声明化改造中探索由用户自主配置的域名/镜像能力。
+- **社区空降段落（`bsbsb.top`）**：通过插件设置 `enableCommunitySegments` 控制，**默认关闭（`false`）**；仅当用户显式开启后，才向 `https://bsbsb.top/api/skipSegments/<sha256前4位>` 发起无 Cookie、禁重定向的 GET 哈希桶查询，不外传用户 Cookie 或完整 BV/CID。
+- **认证与写操作**：支持扫码登录、WebView Cookie 登录与手动 Cookie 粘贴（仅保留白名单键 `SESSDATA`、`bili_jct`、`buvid3`、`buvid4`、`b_nut`、`DedeUserID`、`DedeUserID__ckMd5`）；点赞、投币、收藏、三连、稍后再看、关注与评论均采用写前读 + CSRF 核对 + 写后确认状态机。
+
+## 离线验证
+- 根目录执行 `dart scripts/build_source_plugins.dart --check` 与 `dart scripts/catalog_contract.dart`。
+- 将 `WOWGALLERY_EXAMPLE` 设为本插件目录绝对路径后，在宿主 `client/` 运行 `flutter test --no-pub <plugins-repo>/examples/bilibili_plugin_test.dart`（全部响应为合成夹具，不访问真实站点或个人账号）。
