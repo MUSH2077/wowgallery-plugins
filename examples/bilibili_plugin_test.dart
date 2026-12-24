@@ -78,7 +78,7 @@ class _BiliOfflineHarness {
     if (op == 'http') {
       requests.add(Map<String, dynamic>.from(args));
       final uri = Uri.parse('${args['url']}');
-      if (uri.host == 'bsbsb.top') {
+      if (uri.host == 'bsbsb.top' || uri.host == 'sponsor.example.org') {
         final reply = replies[uri.path] ?? [];
         return {'status': 200, 'data': reply, 'headers': <String, String>{}};
       }
@@ -109,7 +109,8 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'bilibili');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.13');
+    expect(manifest.version, '1.6.14');
+    expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors', 'communityService']);
     expect(manifest.domains, isNot(contains('txl3.nexitech.cn')));
     expect(manifest.domains, isNot(contains('zz12.yirujs.com')));
     expect(manifest.domains, contains('api.bilibili.com'));
@@ -281,5 +282,60 @@ void main() {
     final tracks = (res['tracks'] as List).cast<Map>();
     expect(tracks, hasLength(1));
     expect(tracks.single['id'], '501');
+  });
+
+  test('videoCommunitySegments routes to user-configured communityService domain slot without cookies', () async {
+    const runtime = PluginRuntime();
+    final harness = _BiliOfflineHarness()..login();
+    const bvid = 'BV1xx411c7mD';
+    final prefix = sha256.convert(utf8.encode(bvid)).toString().substring(0, 4);
+    harness.replies['/x/web-interface/view'] = {
+      'code': 0,
+      'data': {
+        'bvid': bvid,
+        'aid': 123,
+        'cid': 10001,
+        'title': 'Synthetic Video',
+        'pic': 'https://i0.hdslb.com/bfs/archive/cover.jpg',
+        'duration': 120,
+        'owner': {'mid': 9, 'name': 'Creator', 'face': 'https://i0.hdslb.com/bfs/face/a.jpg'},
+        'pages': [
+          {'cid': 10001, 'page': 1, 'part': 'P1', 'duration': 120},
+        ],
+      },
+    };
+    harness.replies['/api/skipSegments/$prefix'] = [
+      {
+        'videoID': bvid,
+        'segments': [
+          {
+            'cid': '10001',
+            'UUID': 'seg-custom',
+            'actionType': 'skip',
+            'category': 'sponsor',
+            'segment': [5.0, 15.0],
+            'videoDuration': 120.0,
+          },
+        ],
+      },
+    ];
+    final res = Map<String, dynamic>.from(
+      await runtime.execute(
+        source: sourceFile.readAsStringSync(),
+        request: {
+          'operation': 'videoCommunitySegments',
+          'parameters': {'workId': 'video:$bvid', 'assetId': '10001'},
+          'config': {'enableCommunitySegments': true},
+          'domainSlots': {'communityService': ['sponsor.example.org']},
+        },
+        host: harness.host,
+      ) as Map,
+    );
+    final customReqs = harness.requests
+        .where((r) => Uri.parse('${r['url']}').host == 'sponsor.example.org')
+        .toList();
+    expect(customReqs, hasLength(1));
+    expect((customReqs.single['headers'] as Map).keys.map((k) => '$k'.toLowerCase()), isNot(contains('cookie')));
+    expect((res['segments'] as List), hasLength(1));
   });
 }

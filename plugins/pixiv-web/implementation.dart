@@ -26,6 +26,28 @@ Map<String, dynamic> pwMessageError(String key, String code) => {
 
 Map<String, dynamic> pwMediaHeaders() => {'Referer': 'https://www.pixiv.net/'};
 
+List<String> _pwActiveMediaMirrors = const [];
+
+bool pwMatchesMediaMirror(String host) {
+  final lower = host.toLowerCase();
+  for (final pattern in _pwActiveMediaMirrors) {
+    if (pattern.startsWith('*.')) {
+      final suffix = pattern.substring(1);
+      if (lower.endsWith(suffix) && lower.length > suffix.length) return true;
+    } else if (pattern == lower) {
+      return true;
+    }
+  }
+  return false;
+}
+
+String? pwPreferredExactMirror() {
+  for (final pattern in _pwActiveMediaMirrors) {
+    if (!pattern.startsWith('*.') && pattern.isNotEmpty) return pattern;
+  }
+  return null;
+}
+
 String? pwPximgUrl(dynamic raw) {
   final text = pwStr(raw).trim();
   if (text.isEmpty || text.length > 1024) return null;
@@ -35,8 +57,14 @@ String? pwPximgUrl(dynamic raw) {
       uri.port != 443 ||
       uri.userInfo.isNotEmpty ||
       uri.hasFragment ||
-      !uri.host.endsWith('.pximg.net')) {
+      (!uri.host.endsWith('.pximg.net') && !pwMatchesMediaMirror(uri.host))) {
     return null;
+  }
+  if (uri.host == 'i.pximg.net') {
+    final mirror = pwPreferredExactMirror();
+    if (mirror != null) {
+      return uri.replace(host: mirror).toString();
+    }
   }
   return uri.toString();
 }
@@ -1482,6 +1510,10 @@ Future<Map<String, dynamic>> pwBookmarksPage({
 }
 
 Future<dynamic> sourcePlugin(Map request) async {
+  _pwActiveMediaMirrors = [
+    for (final host in pwList(pwMap(request['domainSlots'])['mediaMirrors']))
+      if (host is String && host.trim().isNotEmpty) host.trim().toLowerCase(),
+  ];
   final op = pwStr(request['operation']);
   if (op == 'describe') {
     if (request['validateOnly'] == true) return pwDescribe(false);

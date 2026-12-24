@@ -2,10 +2,10 @@
   "id": "bilibili",
   "name": "哔哩哔哩",
   "nameKey": "title",
-  "version": "1.6.13",
+  "version": "1.6.14",
   "sdkMajor": 1,
   "sdk": {
-    "min": "1.22.3",
+    "min": "1.24.0",
     "maxExclusive": "2.0.0"
   },
   "publisher": "wowgallery.sites",
@@ -32,7 +32,34 @@
     "*.bilivideo.com",
     "*.bilivideo.cn"
   ],
+  "domainSlots": [
+    {
+      "id": "mediaMirrors",
+      "purpose": "media",
+      "label": "额外视频镜像 / PCDN 域名",
+      "labelKey": "domainSlotMediaMirrors",
+      "hint": "按需追加第三方视频边缘 CDN 节点（如 *.example.cn），绝不发送 Bilibili 登录凭据。",
+      "hintKey": "domainSlotMediaMirrorsHint",
+      "allowCredentials": false,
+      "maxHosts": 8
+    },
+    {
+      "id": "communityService",
+      "purpose": "api",
+      "label": "社区空降服务域名",
+      "labelKey": "domainSlotCommunityService",
+      "hint": "可配置自建或第三方兼容空降服务地址；未配置时沿用 bsbsb.top，绝不发送 Cookie。",
+      "hintKey": "domainSlotCommunityServiceHint",
+      "allowCredentials": false,
+      "optInSetting": "enableCommunitySegments",
+      "defaultHosts": [
+        "bsbsb.top"
+      ],
+      "maxHosts": 4
+    }
+  ],
   "requiredHostCapabilities": [
+    "http.userConfiguredDomains",
     "comments.imageUpload",
     "navigation.destinationScope",
     "auth.webviewCookies",
@@ -253,7 +280,11 @@
         "commentSortHot": "按热度",
         "commentSortLatest": "按最新",
         "settingEnableCommunitySegments": "启用社区空降段落（bsbsb.top）",
-        "settingEnableCommunitySegmentsHint": "默认关闭。开启后仅向第三方社区服务 bsbsb.top 发送视频 BV 号 SHA-256 前 4 位哈希桶，不发送 Cookie 或完整视频编号。"
+        "settingEnableCommunitySegmentsHint": "默认关闭。开启后仅向第三方社区服务 bsbsb.top 发送视频 BV 号 SHA-256 前 4 位哈希桶，不发送 Cookie 或完整视频编号。",
+        "domainSlotMediaMirrors": "额外视频镜像 / PCDN 域名",
+        "domainSlotMediaMirrorsHint": "按需追加第三方视频边缘 CDN 节点（如 *.example.cn），绝不发送 Bilibili 登录凭据。",
+        "domainSlotCommunityService": "社区空降服务域名",
+        "domainSlotCommunityServiceHint": "可配置自建或第三方兼容空降服务地址；未配置时沿用 bsbsb.top，绝不发送 Cookie。"
       },
       "en": {
         "cardViews": "Views",
@@ -425,7 +456,11 @@
         "commentSortHot": "Top",
         "commentSortLatest": "Newest",
         "settingEnableCommunitySegments": "Enable community skip segments (bsbsb.top)",
-        "settingEnableCommunitySegmentsHint": "Off by default. When enabled, sends only a 4-hex SHA-256 prefix of the video BV ID to bsbsb.top without cookies or full IDs."
+        "settingEnableCommunitySegmentsHint": "Off by default. When enabled, sends only a 4-hex SHA-256 prefix of the video BV ID to bsbsb.top without cookies or full IDs.",
+        "domainSlotMediaMirrors": "Extra video mirror / PCDN domains",
+        "domainSlotMediaMirrorsHint": "Optionally add edge video CDN hosts (e.g. *.example.cn); Bilibili credentials are never sent.",
+        "domainSlotCommunityService": "Community skip-segment service host",
+        "domainSlotCommunityServiceHint": "Optionally override bsbsb.top with a self-hosted compatible service; cookies are never sent."
       }
     }
   }

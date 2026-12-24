@@ -912,6 +912,11 @@ Future<dynamic> sourcePlugin(Map request) async {
   final session = await biliSession();
   if (biliFailed(session)) return session;
   session['_config'] = biliMap(request['config']);
+  session['_domainSlots'] = biliMap(request['domainSlots']);
+  _biliActiveMediaMirrors = [
+    for (final host in biliList(biliMap(request['domainSlots'])['mediaMirrors']))
+      if (host is String && host.trim().isNotEmpty) host.trim().toLowerCase(),
+  ];
   final tracePlayback = operation == 'mediaFormats' &&
       request['_hostPlaybackTiming'] == true;
   if (tracePlayback) session['_wbiNavTiming'] = <String, dynamic>{};

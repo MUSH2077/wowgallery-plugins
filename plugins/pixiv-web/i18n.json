@@ -151,7 +151,9 @@
       "network": "网络或服务暂不可用",
       "content": "站点返回了无法识别的响应",
       "source": "Pixiv 返回错误",
-      "unsupported": "当前操作暂不支持"
+      "unsupported": "当前操作暂不支持",
+      "domainSlotMediaMirrors": "图片镜像 / 反代域名",
+      "domainSlotMediaMirrorsHint": "可选配置图片加速或反代域名（如 i.pixiv.re）；绝不发送 Pixiv 登录 Cookie。"
     },
     "en": {
       "name": "Pixiv Web",
@@ -303,7 +305,9 @@
       "network": "Network or service unavailable",
       "content": "Site returned an unrecognized response",
       "source": "Pixiv reported an error",
-      "unsupported": "Unsupported operation"
+      "unsupported": "Unsupported operation",
+      "domainSlotMediaMirrors": "Image mirror / proxy domains",
+      "domainSlotMediaMirrorsHint": "Optionally add an image mirror host (e.g. i.pixiv.re); Pixiv cookies are never sent."
     }
   }
 }
