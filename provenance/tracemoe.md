@@ -4,7 +4,7 @@
 
 参考了[固定版接口说明](https://github.com/soruly/trace.moe-api/blob/1b64f4b8ceca8b9e3b4cbe7f6479603e61bff2b6/docs/docs.md) 和 [服务条款](https://github.com/soruly/trace.moe-api/blob/1b64f4b8ceca8b9e3b4cbe7f6479603e61bff2b6/docs/terms.md)。上游服务实现为 MIT 许可。这里仅按协议编写 Dart 请求和响应映射，不附服务源码、动画帧或返回媒体。
 
-固定版条款对商业使用和转售另有明确限制。服务额度和媒体展示需独立核对。当前为待验证服务。
+固定版条款对商业使用和转售另有明确限制。服务额度和媒体展示需独立核对。已完成匿名双裁边模式实网验收。
 
 按[相似度说明](https://github.com/soruly/trace.moe-api/blob/2e1c217c5c48a802459e41c03ead7307dcb971a1/docs/docs.md)标记低于 0.9 的候选，保留原分值和集数。服务端裁边不保证去除黑边。可先在宿主手动裁剪，插件不自动改变模式或追加请求。空值沿用匿名模式，异常密钥在上传前拒绝。
 

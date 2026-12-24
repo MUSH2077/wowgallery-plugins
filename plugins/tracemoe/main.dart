@@ -1,6 +1,6 @@
-// Generated UI catalog: d873298b83ff05f3c3b1ffd91a2c62bb1ae5fc622618ce56a67f566828192974
+// Generated UI catalog: 2369de15221d106e7d7f28b46ce80bdc7cb336eb036687c199678aa9c4fc939e
 import 'dart:convert';
-final _engineMessages = <String,String>{"name":"trace.moe","cutBorders":"黑边处理","cutBordersHint":"有黑边时，建议先手动裁剪。双查询可能消耗两次额度，低于 0.9 的结果容易误判。","originalOnly":"只搜索原图","croppedOnly":"只搜索裁边图","both":"搜索原图和裁边图","pending":"结构化搜索尚待真实服务及设备验收","query":"搜图输入无效","auth":"请检查服务账号或配置","rate_limited":"已达到服务请求限制","redirect":"已拒绝上传重定向","challenge":"服务要求浏览器验证","blocked":"服务拒绝了请求","network":"服务暂时不可用","content":"无法识别服务响应格式","source":"服务报告错误","model":"识别模型"};
+final _engineMessages = <String,String>{"name":"trace.moe","cutBorders":"黑边处理","cutBordersHint":"有黑边时，建议先手动裁剪。双查询可能消耗两次额度，低于 0.9 的结果容易误判。","originalOnly":"只搜索原图","croppedOnly":"只搜索裁边图","both":"搜索原图和裁边图","verified":"匿名双裁边模式与可选个人 API Key 均已通过实网验收","query":"搜图输入无效","auth":"请检查服务账号或配置","rate_limited":"已达到服务请求限制","redirect":"已拒绝上传重定向","challenge":"服务要求浏览器验证","blocked":"服务拒绝了请求","network":"服务暂时不可用","content":"无法识别服务响应格式","source":"服务报告错误","model":"识别模型"};
 String engineText(String key) => _engineMessages[key] ?? _engineMessages['content']!;
 // Protocol helpers compiled into each independently signed service.
 // No engine list, source identity, pixels or file path is passed to scripts.
