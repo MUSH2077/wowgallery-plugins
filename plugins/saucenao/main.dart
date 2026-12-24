@@ -372,8 +372,17 @@ Future<dynamic> sourcePlugin(Map request) async {
       return snError('content');
     final header = hit['header'], detail = hit['data'];
     final links = detail['ext_urls'];
-    if (links is! List || links.isEmpty || links.length > 200)
-      return snError('content');
+    // Some SauceNAO database indices return a scored JSON row without ext_urls.
+    // Skip only absent/empty ext_urls; reject non-list or malformed link items.
+    if (links == null) {
+      index++;
+      continue;
+    }
+    if (links is! List || links.length > 200) return snError('content');
+    if (links.isEmpty) {
+      index++;
+      continue;
+    }
     final rawScore = header['similarity'];
     final score = rawScore == null ? null : num.tryParse('$rawScore');
     if (rawScore != null &&
