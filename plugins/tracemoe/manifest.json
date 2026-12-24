@@ -32,9 +32,10 @@
   "imageSearchProvider": {
     "category": "scene",
     "delivery": "structured",
-    "status": "pending",
+    "status": "verified",
     "website": "https://trace.moe/",
-    "reasonKey": "pending"
+    "reasonKey": "verified",
+    "verifiedAt": "2026-12-24"
   },
   "i18n": {
     "defaultLocale": "zh-Hans",
@@ -46,7 +47,7 @@
         "originalOnly": "只搜索原图",
         "croppedOnly": "只搜索裁边图",
         "both": "搜索原图和裁边图",
-        "pending": "结构化搜索尚待真实服务及设备验收",
+        "verified": "匿名双裁边模式与可选个人 API Key 均已通过实网验收",
         "query": "搜图输入无效",
         "auth": "请检查服务账号或配置",
         "rate_limited": "已达到服务请求限制",
@@ -65,7 +66,7 @@
         "originalOnly": "Original only",
         "croppedOnly": "Cropped only",
         "both": "Original and cropped",
-        "pending": "Structured search awaits live service and device acceptance",
+        "verified": "Verified for anonymous search (original and cropped border modes) and optional personal API key",
         "query": "Invalid image search input",
         "auth": "Check the service account or configuration",
         "rate_limited": "Service rate limit reached",
