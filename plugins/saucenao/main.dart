@@ -1,6 +1,6 @@
-// Generated UI catalog: 2e97354ff5f9f6857c46638f15499a5cc6e8e9c1c078102ffa8fa112b48f66d9
+// Generated UI catalog: a3ffb5b3575af0bd215262585e3126e86858cc0ea67a022fce13fbcc69a1ef6b
 import 'dart:convert';
-final _engineMessages = <String,String>{"name":"SauceNAO","pending":"匿名搜索已通过电脑请求，尚待设备验收；API 可选个人 Key","query":"搜图输入无效","auth":"请配置搜图服务 API Key","rate_limited":"已达到服务请求限制","redirect":"已拒绝上传重定向","challenge":"服务要求浏览器验证","blocked":"服务拒绝了请求","network":"服务暂时不可用","content":"无法识别服务响应格式","source":"服务报告错误","mode":"查询方式","automatic":"有 Key 时使用 API，否则匿名网页","anonymous":"匿名网页","api":"个人 API Key"};
+final _engineMessages = <String,String>{"name":"SauceNAO","verified":"匿名网页与可选个人 API Key 均已通过实网验收","query":"搜图输入无效","auth":"请配置搜图服务 API Key","rate_limited":"已达到服务请求限制","redirect":"已拒绝上传重定向","challenge":"服务要求浏览器验证","blocked":"服务拒绝了请求","network":"服务暂时不可用","content":"无法识别服务响应格式","source":"服务报告错误","mode":"查询方式","automatic":"有 Key 时使用 API，否则匿名网页","anonymous":"匿名网页","api":"个人 API Key"};
 String engineText(String key) => _engineMessages[key] ?? _engineMessages['content']!;
 // Protocol helpers compiled into each independently signed service.
 // No engine list, source identity, pixels or file path is passed to scripts.
