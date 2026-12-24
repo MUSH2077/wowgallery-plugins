@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "format": "content",
+  "parts": [
+    "implementation.dart"
+  ]
+}
