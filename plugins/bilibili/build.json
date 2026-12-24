@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "format": "annotated",
+  "parts": [
+    "implementation.dart",
+    "relationships.dart",
+    "following_groups.dart",
+    "videos.dart",
+    "comments.dart",
+    "entry.dart"
+  ]
+}
