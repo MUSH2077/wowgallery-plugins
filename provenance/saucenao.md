@@ -4,7 +4,7 @@
 
 协议对照 [PicImageSearch 请求定义](https://github.com/kitUIN/PicImageSearch/blob/784713e546273a09aae4b247a8b6f798825efafa/PicImageSearch/engines/saucenao.py) 和[结果模型](https://github.com/kitUIN/PicImageSearch/blob/784713e546273a09aae4b247a8b6f798825efafa/PicImageSearch/model/saucenao.py)。参考项目为 [MIT 许可](https://github.com/kitUIN/PicImageSearch/blob/784713e546273a09aae4b247a8b6f798825efafa/LICENSE)，Copyright (c) 2021 kitUIN。请求构造、响应校验和候选映射由 Dart 实现，没有打包上游库或站点网页。
 
-[隐私与使用条款](https://saucenao.com/legal.html)说明搜索图片和缩略图会短期保存，并规定账号与请求限制。正式分发前需分模式核对，验证限额、隐私告知、鉴权与失败处理。当前保持待验。
+[隐私与使用条款](https://saucenao.com/legal.html)说明搜索图片和缩略图会短期保存，并规定账号与请求限制。0.1.3 已于 2026-12-24 完成匿名网页与个人 API Key 两种模式的受控实网验收（密钥仅通过 multipart 表单体传递，不写入 URL），并保持各模式独立核对。
 
 0.1.3 在个人 API 的 JSON 解析中同样跳过缺少或为空的 `ext_urls` 行，保留同次响应中的其他有效来源；非列表、超限、畸形链接和非法分数仍报错。0.1.2 只跳过分数有效且两组链接均为空的网页结果行。个人 API、自动选择、站点授权及请求字段未变。
 

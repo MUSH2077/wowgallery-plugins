@@ -3,7 +3,7 @@
   "locales": {
     "zh-Hans": {
       "name": "SauceNAO",
-      "pending": "匿名搜索已通过电脑请求，尚待设备验收；API 可选个人 Key",
+      "verified": "匿名网页与可选个人 API Key 均已通过实网验收",
       "query": "搜图输入无效",
       "auth": "请配置搜图服务 API Key",
       "rate_limited": "已达到服务请求限制",
@@ -20,7 +20,7 @@
     },
     "en": {
       "name": "SauceNAO",
-      "pending": "Anonymous search passed a host request; device acceptance and optional personal API key remain pending",
+      "verified": "Verified for anonymous website search and optional personal API key",
       "query": "Invalid image search input",
       "auth": "Configure the service API key",
       "rate_limited": "Service rate limit reached",
