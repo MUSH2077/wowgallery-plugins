@@ -67,4 +67,70 @@ void main() {
     expect((await search(mode: 'unknown'))['code'], 'query');
     expect(uploads, isEmpty);
   });
+  test('API skips rows without ext_urls while keeping valid candidates', () async {
+    final result = await search(
+      key: 'fixture',
+      mode: 'api',
+      data: {
+        'header': {'status': 0},
+        'results': [
+          {
+            'header': {'similarity': '72.5'},
+            'data': {'title': 'No URL Row'},
+          },
+          {
+            'header': {'similarity': '65.0'},
+            'data': {'title': 'Empty URL Row', 'ext_urls': []},
+          },
+          {
+            'header': {
+              'similarity': '91.2',
+              'thumbnail': 'https://saucenao.com/userdata/thumb.jpg',
+            },
+            'data': {
+              'title': 'Matched Artwork',
+              'creator': 'Artist',
+              'ext_urls': ['https://example.invalid/works/123'],
+            },
+          },
+        ],
+      },
+    );
+    expect(result['code'], isNull);
+    final candidates = result['candidates'] as List;
+    expect(candidates, hasLength(1));
+    expect(candidates.single['sourceUrl'], 'https://example.invalid/works/123');
+    expect(candidates.single['title'], 'Matched Artwork');
+  });
+  test('API still rejects non-list or malformed ext_urls entries', () async {
+    final nonList = await search(
+      key: 'fixture',
+      mode: 'api',
+      data: {
+        'header': {'status': 0},
+        'results': [
+          {
+            'header': {'similarity': '80.0'},
+            'data': {'ext_urls': 'https://example.invalid/not-a-list'},
+          },
+        ],
+      },
+    );
+    expect(nonList['code'], 'content');
+
+    final badUrl = await search(
+      key: 'fixture',
+      mode: 'api',
+      data: {
+        'header': {'status': 0},
+        'results': [
+          {
+            'header': {'similarity': '80.0'},
+            'data': {'ext_urls': ['javascript:alert(1)']},
+          },
+        ],
+      },
+    );
+    expect(badUrl['code'], 'content');
+  });
 }
