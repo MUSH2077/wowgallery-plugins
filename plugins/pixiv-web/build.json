@@ -2,6 +2,8 @@
   "schema": 1,
   "format": "content",
   "parts": [
+    "collections.dart",
+    "articles.dart",
     "implementation.dart"
   ]
 }
