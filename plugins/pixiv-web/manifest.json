@@ -2,11 +2,11 @@
   "id": "pixiv-web",
   "name": "Pixiv Web",
   "nameKey": "name",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "wowgallery.sites",
   "sdkMajor": 1,
   "sdk": {
-    "min": "1.22.3",
+    "min": "1.24.0",
     "maxExclusive": "2.0.0"
   },
   "entry": "main.dart",
@@ -24,8 +24,21 @@
     "*.pximg.net",
     "www.pixivision.net"
   ],
+  "domainSlots": [
+    {
+      "id": "mediaMirrors",
+      "purpose": "media",
+      "label": "图片镜像 / 反代域名",
+      "labelKey": "domainSlotMediaMirrors",
+      "hint": "可选配置图片加速或反代域名（如 i.pixiv.re）；绝不发送 Pixiv 登录 Cookie。",
+      "hintKey": "domainSlotMediaMirrorsHint",
+      "allowCredentials": false,
+      "maxHosts": 4
+    }
+  ],
   "requiredHostCapabilities": [
     "http.redirectPolicy",
+    "http.userConfiguredDomains",
     "auth.webviewCookies",
     "auth.methods",
     "auth.atomicSession",
@@ -201,7 +214,9 @@
         "network": "网络或服务暂不可用",
         "content": "站点返回了无法识别的响应",
         "source": "Pixiv 返回错误",
-        "unsupported": "当前操作暂不支持"
+        "unsupported": "当前操作暂不支持",
+        "domainSlotMediaMirrors": "图片镜像 / 反代域名",
+        "domainSlotMediaMirrorsHint": "可选配置图片加速或反代域名（如 i.pixiv.re）；绝不发送 Pixiv 登录 Cookie。"
       },
       "en": {
         "name": "Pixiv Web",
@@ -353,7 +368,9 @@
         "network": "Network or service unavailable",
         "content": "Site returned an unrecognized response",
         "source": "Pixiv reported an error",
-        "unsupported": "Unsupported operation"
+        "unsupported": "Unsupported operation",
+        "domainSlotMediaMirrors": "Image mirror / proxy domains",
+        "domainSlotMediaMirrorsHint": "Optionally add an image mirror host (e.g. i.pixiv.re); Pixiv cookies are never sent."
       }
     }
   }

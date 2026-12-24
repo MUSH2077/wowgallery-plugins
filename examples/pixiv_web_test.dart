@@ -106,7 +106,8 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'pixiv-web');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '0.2.0');
+    expect(manifest.version, '0.3.0');
+    expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors']);
     expect(
       manifest.domains,
       ['www.pixiv.net', 'accounts.pixiv.net', '*.pximg.net', 'www.pixivision.net'],
@@ -985,5 +986,41 @@ void main() {
     );
     expect(h.secrets['authToken'], isEmpty);
     expect(h.secrets['accountTier'], isEmpty);
+  });
+
+  test('mediaMirrors domain slot rewrites i.pximg.net URLs cleanly', () async {
+    const runtime = PluginRuntime();
+    final h = _PixivWebHarness();
+    h.handlers['/ajax/illust/2001'] = (_) => {
+      'status': 200,
+      'data': {'error': false, 'body': _workSummary('2001')},
+    };
+    h.handlers['/ajax/illust/2001/pages'] = (_) => {
+      'status': 200,
+      'data': {
+        'error': false,
+        'body': [
+          {
+            'urls': {
+              'thumb_mini': 'https://i.pximg.net/c/128x128/2001_p0.jpg',
+              'regular': 'https://i.pximg.net/img-master/2001_p0.jpg',
+              'original': 'https://i.pximg.net/img-original/2001_p0.png',
+            },
+          },
+        ],
+      },
+    };
+    final media = Map<String, dynamic>.from(
+      await runtime.execute(
+        source: sourceFile.readAsStringSync(),
+        request: {
+          'operation': 'resolveMedia',
+          'parameters': {'workId': '2001', 'assetId': '2001_p0', 'quality': 'original'},
+          'domainSlots': {'mediaMirrors': ['mirror.example.org']},
+        },
+        host: h.host,
+      ) as Map,
+    );
+    expect(media['locator'], 'https://mirror.example.org/img-original/2001_p0.png');
   });
 }

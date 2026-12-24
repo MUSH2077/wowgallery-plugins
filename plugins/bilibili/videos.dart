@@ -1,5 +1,23 @@
 bool biliBvid(String value) => RegExp(r'^BV[0-9A-Za-z]{10}$').hasMatch(value);
 
+List<String> _biliActiveMediaMirrors = const [];
+
+bool biliAllowedVideoHost(String host) {
+  final lower = host.toLowerCase();
+  if (lower.endsWith('.bilivideo.com') || lower.endsWith('.bilivideo.cn')) {
+    return true;
+  }
+  for (final pattern in _biliActiveMediaMirrors) {
+    if (pattern.startsWith('*.')) {
+      final suffix = pattern.substring(1);
+      if (lower.endsWith(suffix) && lower.length > suffix.length) return true;
+    } else if (pattern == lower) {
+      return true;
+    }
+  }
+  return false;
+}
+
 Map biliVideoFavoriteAction() => {
   'id': 'videoFavorite', 'scope': 'work', 'operation': 'videoFavorite',
   'read': 'videoFavoriteInfo', 'confirmOperation': 'confirmVideoFavorite',
@@ -1273,7 +1291,7 @@ Map biliDashTrack(Map row, Map format) {
     final uri = Uri.tryParse(value);
     if (uri == null || uri.scheme != 'https' || uri.port != 443 ||
         uri.userInfo.isNotEmpty || uri.hasFragment ||
-        !(uri.host.endsWith('.bilivideo.com') || uri.host.endsWith('.bilivideo.cn'))) continue;
+        !biliAllowedVideoHost(uri.host)) continue;
     final locator = uri.toString();
     if (!locators.contains(locator) && locators.length < 9) locators.add(locator);
   }
@@ -2445,8 +2463,17 @@ Future<Map> biliVideoCommunitySegments(Map p, Map session) async {
     return biliError('protocolError', 'plugin');
   // Ask the community service for a hash bucket. No Bilibili cookie, full BV
   // or CID leaves the Bilibili domain, and the response cannot redirect.
+  final customHosts = biliList(biliMap(session['_domainSlots'])['communityService']);
+  var serviceHost = 'bsbsb.top';
+  for (final candidate in customHosts) {
+    final text = biliString(candidate).trim().toLowerCase();
+    if (text.isNotEmpty && !text.contains('/') && !text.contains('*')) {
+      serviceHost = text;
+      break;
+    }
+  }
   final response = biliMap(await hostCall('http', {
-    'url': 'https://bsbsb.top/api/skipSegments/${hash.substring(0, 4)}',
+    'url': 'https://$serviceHost/api/skipSegments/${hash.substring(0, 4)}',
     'method': 'GET',
     'headers': {'Origin': 'WowGallery', 'X-Ext-Version': '1.5.4'},
     'allowHttpErrors': true,
