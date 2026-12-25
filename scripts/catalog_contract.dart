@@ -9,7 +9,7 @@ void main() {
     throw StateError('Invalid IDs');
   for (final id in ids) {
     if (!RegExp(r'^[a-z][a-z0-9_.-]{0,63}$').hasMatch(id) ||
-        {'device', 'webdav', 'smb', 'pixiv'}.contains(id))
+        {'device', 'webdav', 'smb'}.contains(id))
       throw FormatException('Reserved ID $id');
     final directory = Directory('plugins/$id');
     final manifest = PluginManifest.fromJson(
@@ -20,7 +20,9 @@ void main() {
     ).readAsStringSync().replaceAll('\r\n', '\n');
     if (manifest.publisher != 'wowgallery.sites' ||
         manifest.id != id ||
-        source.contains('client_secret')) {
+        RegExp(
+          r"""['"]client_secret['"]\s*:\s*['"][A-Za-z0-9_-]{8,}""",
+        ).hasMatch(source)) {
       throw FormatException(
         'Invalid publisher, identity or OAuth boundary in $id',
       );

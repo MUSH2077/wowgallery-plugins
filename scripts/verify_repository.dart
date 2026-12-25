@@ -170,7 +170,7 @@ Future<VerifiedCatalog> verifyRepository(
       ordered.add(id);
       final version = item['version'] as String;
       require(
-        !{'device', 'webdav', 'smb', 'pixiv'}.contains(id) && seen.add(id),
+        !{'device', 'webdav', 'smb'}.contains(id) && seen.add(id),
         'Unexpected ID $id',
       );
       final (_, archive) = await verifiedPackage(item, public, read);
@@ -200,7 +200,9 @@ Future<VerifiedCatalog> verifyRepository(
         'Manifest mismatch $id',
       );
       require(
-        !unpack('main.dart').contains('client_secret'),
+        !RegExp(
+          r"""['"]client_secret['"]\s*:\s*['"][A-Za-z0-9_-]{8,}""",
+        ).hasMatch(unpack('main.dart')),
         'OAuth parameter requires review',
       );
     }

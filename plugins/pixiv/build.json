@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "format": "adapter",
+  "parts": [
+    "@adapter",
+    "implementation.dart",
+    "entry.dart",
+    "collections.dart"
+  ]
+}

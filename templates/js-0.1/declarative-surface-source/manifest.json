@@ -1,0 +1,25 @@
+{
+  "id": "org.example.template",
+  "name": "Example Template Source",
+  "description": "Data-first gallery source with declarative 2D independent surfaces (home, ranking, creator).",
+  "version": "1.0.0",
+  "runtime": "js-0.1",
+  "apiVersion": "0.1",
+  "minHostVersion": "0.4.0",
+  "entry": "index.js",
+  "mediaType": "gallery",
+  "languages": ["zh-CN", "en"],
+  "permissions": {
+    "network": {
+      "origins": ["https://api.example.com"]
+    }
+  },
+  "capabilities": {
+    "data": ["search", "detail", "read"],
+    "surfaces": [
+      { "id": "home", "title": "发现", "entry": "source_tab", "iconToken": "explore" },
+      { "id": "ranking", "title": "榜单", "entry": "route", "iconToken": "ranking" },
+      { "id": "creator", "title": "作者主页", "entry": "route", "iconToken": "creator" }
+    ]
+  }
+}

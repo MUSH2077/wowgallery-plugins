@@ -151,7 +151,7 @@ class _Candidate {
     _require(
       manifest.id == id &&
           manifest.publisher == 'wowgallery.sites' &&
-          !const {'pixiv', 'device', 'webdav', 'smb'}.contains(id),
+          !const {'device', 'webdav', 'smb'}.contains(id),
       'Invalid site identity: $id',
     );
     plugin.messages.validateGenerated(manifest.localization, generated);

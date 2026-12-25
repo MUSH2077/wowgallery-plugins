@@ -1,0 +1,23 @@
+# WowGallery Plugin SDK (js-0.1 + Declarative Surface v1)
+
+> Dual-layer plugin contract for WowGallery:
+> - Layer 1 (Required): Core data methods (search / detail / read or resolve) for unified global search, library, reader, and dual-engine player.
+> - Layer 2 (Optional): Declarative 2D Independent UI Surfaces (renderSurface / onAction) rendered natively by the Flutter host with theme tokens and 2D glass shaders.
+
+## Quickstart for AI Agents
+1. Read `docs/llms-full.txt` or install `skills/wowgallery-plugin-dev/SKILL.md`.
+2. Scaffold from `tooling/js-sdk`:
+   `npm run create -- --template declarative-surface-source --id org.example.mysrc --name "My Source" --origin https://api.example.com --out /tmp/my-src`
+3. Validate & smoke test offline with zero npm dependencies (Node.js 20+):
+   `npm run validate -- /tmp/my-src`
+   `npm run smoke -- /tmp/my-src --query=demo --surface=home`
+4. Package:
+   `npm run pack -- /tmp/my-src`
+
+## Key Files
+- Full single-file specification: `docs/llms-full.txt`
+- Agent Skill: `skills/wowgallery-plugin-dev/SKILL.md`
+- Manifest JSON Schema: `schemas/manifest.js-0.1.schema.json`
+- Declarative Surface JSON Schema: `schemas/surface.schema.json`
+- TypeScript Contract: `sdk/wowgallery-plugin.d.ts` & `sdk/surface.d.ts`
+- Official Templates: `templates/js-0.1/` (data-only-gallery, declarative-surface-source, video-proxy-protocol, web-auth-source)

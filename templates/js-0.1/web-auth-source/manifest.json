@@ -1,0 +1,33 @@
+{
+  "id": "org.example.template",
+  "name": "Example Template Source",
+  "description": "Authenticated source demonstrating domainSlots, open_web_auth, cookies, and declarative settings form.",
+  "version": "1.0.0",
+  "runtime": "js-0.1",
+  "apiVersion": "0.1",
+  "minHostVersion": "0.4.0",
+  "entry": "index.js",
+  "mediaType": "gallery",
+  "languages": ["zh-CN", "en"],
+  "permissions": {
+    "network": {
+      "origins": ["https://api.example.com"]
+    },
+    "authWebView": true,
+    "userConfiguredDomains": true
+  },
+  "domainSlots": [
+    {
+      "id": "mirror",
+      "label": "自定义镜像域名",
+      "credentialPolicy": "none",
+      "allowRedirects": false
+    }
+  ],
+  "capabilities": {
+    "data": ["search", "detail"],
+    "surfaces": [
+      { "id": "settings", "title": "账号与偏好", "entry": "settings", "iconToken": "settings" }
+    ]
+  }
+}

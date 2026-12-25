@@ -1,0 +1,20 @@
+{
+  "id": "org.example.template",
+  "name": "Example Template Source",
+  "description": "Minimal data-only gallery connector implementing Layer 1 search, detail, and read.",
+  "version": "1.0.0",
+  "runtime": "js-0.1",
+  "apiVersion": "0.1",
+  "minHostVersion": "0.4.0",
+  "entry": "index.js",
+  "mediaType": "gallery",
+  "languages": ["zh-CN", "en"],
+  "permissions": {
+    "network": {
+      "origins": ["https://api.example.com"]
+    }
+  },
+  "capabilities": {
+    "data": ["search", "detail", "read"]
+  }
+}

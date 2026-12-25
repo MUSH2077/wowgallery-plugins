@@ -1,0 +1,22 @@
+{
+  "id": "org.example.template",
+  "name": "Example Template Source",
+  "description": "Custom video protocol demonstrating host.cache, responseCacheKey, SM3, batch AES-CTR, and loopback proxy().",
+  "version": "1.0.0",
+  "runtime": "js-0.1",
+  "apiVersion": "0.1",
+  "minHostVersion": "0.4.0",
+  "entry": "index.js",
+  "mediaType": "video",
+  "languages": ["zh-CN", "en"],
+  "permissions": {
+    "network": {
+      "origins": ["https://api.example.com"],
+      "allowUnrestricted": true
+    },
+    "loopbackProxy": true
+  },
+  "capabilities": {
+    "data": ["search", "detail", "resolve", "proxy"]
+  }
+}
