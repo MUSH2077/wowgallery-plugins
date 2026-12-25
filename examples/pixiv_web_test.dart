@@ -1,4 +1,4 @@
-// Offline regression suite for plugins/pixiv-web 0.2.0 (P1 zero-secret full parity).
+// Offline regression suite for plugins/pixiv-web 0.3.1 (host-aligned full parity).
 // Set WOWGALLERY_EXAMPLE to the absolute path of plugins/pixiv-web.
 // Only synthetic host calls are accepted; zero live network requests.
 import 'dart:convert';
@@ -106,8 +106,12 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'pixiv-web');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '0.3.0');
+    expect(manifest.version, '0.3.1');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors']);
+    expect(
+      manifest.requiredHostCapabilities,
+      contains('auth.webviewAutoComplete'),
+    );
     expect(
       manifest.domains,
       ['www.pixiv.net', 'accounts.pixiv.net', '*.pximg.net', 'www.pixivision.net'],
@@ -134,7 +138,7 @@ void main() {
       'commentReplies', 'sendComment', 'recommendedCreators',
       'followingCreators', 'trendingTags', 'articles', 'article',
       'creatorCollections', 'collection', 'resolveCreator',
-      'beginAuth', 'completeAuth', 'signOut',
+      'beginAuth', 'completeAuth', 'accountInfo', 'signOut',
     ]));
     expect((descRaw['entries'] as List).map((e) => (e as Map)['id']), containsAll([
       'home', 'manga', 'recommendedCreators', 'ranking', 'trendingTags',
@@ -149,12 +153,17 @@ void main() {
     expect((descRaw['creatorIntegration'] as Map)['streams'], hasLength(2));
   });
 
-  test('ranking supports date, R-18 auth gate, and AI/R-18 filters', () async {
+  test('ranking omits content=illust for male/female/original/ai modes and emits thumbnailResource + avatarResource', () async {
     const runtime = PluginRuntime();
     final h = _PixivWebHarness();
     h.handlers['/ranking.php'] = (req) {
-      expect((req['query'] as Map)['date'], '20261201');
-      expect((req['query'] as Map)['mode'], 'weekly');
+      final q = req['query'] as Map;
+      if (q['mode'] == 'weekly') {
+        expect(q['date'], '20261201');
+        expect(q['content'], 'illust');
+      } else if (q['mode'] == 'male') {
+        expect(q.containsKey('content'), isFalse);
+      }
       return {
         'status': 200,
         'data': {
@@ -164,6 +173,7 @@ void main() {
               'title': 'Normal Art',
               'user_id': 11,
               'user_name': 'ArtistA',
+              'profile_img': 'https://i.pximg.net/user-profile/img/11_50.png',
               'url': 'https://i.pximg.net/c/240x480/img-master/img/1001_p0.jpg',
               'tags': ['landscape'],
               'illust_page_count': '1',
@@ -209,8 +219,34 @@ void main() {
       ) as Map,
     );
     expect((res['items'] as List), hasLength(1));
-    expect((res['items'] as List).single['id'], '1001');
+    final first = (res['items'] as List).single as Map;
+    expect(first['id'], '1001');
+    expect(first['type'], 'illust');
+    expect(first['mediaComplete'], isFalse);
+    final asset = (first['assets'] as List).single as Map;
+    expect(
+      (asset['thumbnailResource'] as Map)['headers'],
+      {'Referer': 'https://www.pixiv.net/'},
+    );
+    expect(
+      ((first['creator'] as Map)['avatarResource'] as Map)['headers'],
+      {'Referer': 'https://www.pixiv.net/'},
+    );
+    expect((first['creator'] as Map)['canonicalKey'], 'pixiv:11');
     expect(res['cursor'], {'page': 2});
+
+    // Overall modes like male/original/daily_ai must omit content=illust.
+    final maleRes = Map<String, dynamic>.from(
+      await runtime.execute(
+        source: sourceFile.readAsStringSync(),
+        request: {
+          'operation': 'browse',
+          'parameters': {'entry': 'ranking', 'sort': 'male'},
+        },
+        host: h.host,
+      ) as Map,
+    );
+    expect((maleRes['items'] as List), hasLength(3));
 
     // R-18 ranking requires login when hideRestrictedWorks is false.
     final r18Anon = Map<String, dynamic>.from(
@@ -264,7 +300,8 @@ void main() {
           {
             'urls': {
               'thumb_mini': 'https://i.pximg.net/c/128x128/2001_p0.jpg',
-              'regular': 'https://i.pximg.net/img-master/2001_p0.jpg',
+              'small': 'https://i.pximg.net/c/540x540_70/img-master/2001_p0_master1200.jpg',
+              'regular': 'https://i.pximg.net/img-master/2001_p0_master1200.jpg',
               'original': 'https://i.pximg.net/img-original/2001_p0.png',
             },
             'width': 1200,
@@ -323,10 +360,53 @@ void main() {
         host: h.host,
       ) as Map,
     );
-    expect((work['assets'] as List).single['variants'], hasLength(3));
+    expect(work['type'], 'ugoira');
+    expect(work['mediaComplete'], isTrue);
+    final workAsset = (work['assets'] as List).single as Map;
+    expect(workAsset['id'], '2001');
+    expect(
+      (workAsset['thumbnailResource'] as Map)['locator'],
+      'https://i.pximg.net/c/540x540_70/img-master/2001_p0_master1200.jpg',
+    );
+    expect(
+      (workAsset['thumbnailResource'] as Map)['headers'],
+      {'Referer': 'https://www.pixiv.net/'},
+    );
+    expect(workAsset['variants'], hasLength(3));
+    expect((work['animation'] as Map)['assetId'], 'animation');
+    expect(
+      ((work['animation'] as Map)['resource'] as Map)['locator'],
+      'https://i.pximg.net/img-zip-ugoira/img/2001_ugoira600x600.zip',
+    );
     expect((work['animation'] as Map)['frames'], hasLength(2));
     expect((work['series'] as Map)['id'], '901');
     expect((work['tags'] as List).single['translatedName'], '原创');
+
+    final animMedia = Map<String, dynamic>.from(
+      await runtime.execute(
+        source: sourceFile.readAsStringSync(),
+        request: {
+          'operation': 'resolveMedia',
+          'parameters': {'workId': '2001', 'assetId': 'animation', 'quality': 'animation'},
+        },
+        host: h.host,
+      ) as Map,
+    );
+    expect(animMedia['mimeType'], 'application/zip');
+    expect(animMedia['locator'], 'https://i.pximg.net/img-zip-ugoira/img/2001_ugoira600x600.zip');
+
+    final largeMedia = Map<String, dynamic>.from(
+      await runtime.execute(
+        source: sourceFile.readAsStringSync(),
+        request: {
+          'operation': 'resolveMedia',
+          'parameters': {'workId': '2001', 'assetId': '2001', 'quality': 'large'},
+        },
+        host: h.host,
+      ) as Map,
+    );
+    expect(largeMedia['quality'], 'large');
+    expect(largeMedia['locator'], 'https://i.pximg.net/img-master/2001_p0_master1200.jpg');
 
     final creator = Map<String, dynamic>.from(
       await runtime.execute(
@@ -337,8 +417,30 @@ void main() {
     );
     expect(creator['totalWorks'], 2);
     expect(creator['totalManga'], 1);
+    expect(creator['canonicalKey'], 'pixiv:77');
+    expect((creator['identity'] as Map)['namespace'], 'pixiv');
+    expect(
+      (creator['avatarResource'] as Map)['headers'],
+      {'Referer': 'https://www.pixiv.net/'},
+    );
+    expect(
+      (creator['backgroundResource'] as Map)['headers'],
+      {'Referer': 'https://www.pixiv.net/'},
+    );
     expect((creator['pages'] as List), hasLength(4));
     expect((creator['profileFields'] as List).length, greaterThanOrEqualTo(3));
+
+    final resolvedCreator = Map<String, dynamic>.from(
+      await runtime.execute(
+        source: sourceFile.readAsStringSync(),
+        request: {
+          'operation': 'resolveCreator',
+          'parameters': {'url': 'https://www.pixiv.net/users/77'},
+        },
+        host: h.host,
+      ) as Map,
+    );
+    expect((resolvedCreator['creator'] as Map)['id'], '77');
 
     final bg = Map<String, dynamic>.from(
       await runtime.execute(
@@ -374,7 +476,7 @@ void main() {
       'data': {
         'error': false,
         'body': {
-          'thumbnails': {'illust': {'4002': _workSummary('4002', title: 'Trend Work')}},
+          'thumbnails': {'illust': [_workSummary('4002', title: 'Trend Work')]},
           'tagTranslation': {'landscape': {'zh': '风景'}},
           'page': {'tags': [{'tag': 'landscape', 'ids': ['4002']}]},
         },
@@ -737,8 +839,13 @@ void main() {
         host: h.host,
       ) as Map,
     );
-    expect((comments['items'] as List).single['id'], '8001');
-    expect((comments['items'] as List).single['hasReplies'], isTrue);
+    final firstComment = (comments['comments'] as List).single as Map;
+    expect(firstComment['id'], '8001');
+    expect(firstComment['hasReplies'], isTrue);
+    expect(
+      ((firstComment['author'] as Map)['avatarResource'] as Map)['headers'],
+      {'Referer': 'https://www.pixiv.net/'},
+    );
 
     final replies = Map<String, dynamic>.from(
       await runtime.execute(
@@ -747,7 +854,7 @@ void main() {
         host: h.host,
       ) as Map,
     );
-    expect((replies['items'] as List).single['id'], '8002');
+    expect((replies['comments'] as List).single['id'], '8002');
 
     final emptyComment = Map<String, dynamic>.from(
       await runtime.execute(
@@ -873,8 +980,8 @@ void main() {
         'data': '''
           <ul>
             <li class="article-card-container">
+              <div class="_thumbnail" style="background-image: url(https://i.pximg.net/c/1200x630/img-original/9999.png)"></div>
               <h2 class="arc__title"><a class="arc__title-link" href="/zh/a/9999">Winter Art</a></h2>
-              <img src="https://i.pximg.net/c/768x1200_80/img-master/9999.jpg" />
               <time datetime="2026-12-01">2026-12-01</time>
             </li>
           </ul>
@@ -933,7 +1040,13 @@ void main() {
         host: h.host,
       ) as Map,
     );
-    expect((articles['records'] as List).single['id'], '9999');
+    final artRec = (articles['records'] as List).single as Map;
+    expect(artRec['id'], '9999');
+    expect(artRec['coverUrl'], 'https://i.pximg.net/c/1200x630/img-original/9999.png');
+    expect(
+      (artRec['coverResource'] as Map)['headers'],
+      {'Referer': 'https://www.pixiv.net/'},
+    );
 
     final article = Map<String, dynamic>.from(
       await runtime.execute(
@@ -958,7 +1071,11 @@ void main() {
     };
     h.handlers['/'] = (_) => {
       'status': 200,
-      'data': '<meta name="global-data" content="{&quot;token&quot;:&quot;abcdef0123456789abcdef0123456789&quot;}">',
+      'data': '<script id="__NEXT_DATA__">{"props":{"pageProps":{"serverSerializedPreloadedState":"{\\"api\\":{\\"token\\":\\"abcdef0123456789abcdef0123456789\\"}}"}}}</script>',
+    };
+    h.handlers['/ajax/user/88888'] = (_) => {
+      'status': 200,
+      'data': {'error': false, 'body': {'userId': '88888', 'name': 'RealPixivUser'}},
     };
     final res = Map<String, dynamic>.from(
       await runtime.execute(
@@ -976,6 +1093,8 @@ void main() {
     expect(res['userId'], '88888');
     expect(res['premium'], isTrue);
     expect(h.secrets['accountTier'], 'premium');
+    expect(h.secrets['accountName'], 'RealPixivUser');
+    expect(h.secrets['csrfToken'], 'abcdef0123456789abcdef0123456789');
     final saved = jsonDecode(h.secrets['authToken']!) as Map<String, dynamic>;
     expect(saved.containsKey('evil'), isFalse);
 

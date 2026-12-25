@@ -72,10 +72,19 @@ Future<Map<String, dynamic>> pixivCollectionGet(
   return pwMap(json['body']);
 }
 
-Map<String, dynamic> pixivCollectionCreator(Map value) => {
-  'id': '${value['userId'] ?? ''}',
-  'name': value['userName'],
-};
+Map<String, dynamic> pixivCollectionCreator(Map value) {
+  final uid = '${value['userId'] ?? ''}'.trim();
+  final name = '${value['userName'] ?? ''}'.trim();
+  return {
+    'id': uid,
+    'name': name.isEmpty ? uid : name,
+    'displayName': name.isEmpty ? uid : name,
+    if (uid.isNotEmpty) 'lookupKey': uid,
+    if (uid.isNotEmpty) 'canonicalKey': 'pixiv:$uid',
+    if (uid.isNotEmpty)
+      'identity': {'namespace': 'pixiv', 'id': uid, 'verified': true},
+  };
+}
 
 Map<String, dynamic> pixivCollectionSummary(Map value, String id) => {
   'id': id,
