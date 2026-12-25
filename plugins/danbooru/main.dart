@@ -1715,13 +1715,13 @@ Map<String, dynamic> dbReadDescription() {
     ],
   };
   description['entries'] = [
-    <String, dynamic>{'id': 'home', 'label': '最新作品', 'labelKey':'rLatestWorks1387', 'layoutPreset': 'editorial_masonry'},
-    <String, dynamic>{'id': 'ranking', 'label': '当前热门', 'labelKey':'rTrendingNow852', 'layoutPreset': 'editorial_masonry'},
-    <String, dynamic>{'id': 'popular', 'label': '历史热门', 'labelKey':'rHistoricallyPopular986', 'layoutPreset': 'editorial_masonry'},
-    <String, dynamic>{'id': 'viewed', 'label': '浏览量榜单', 'labelKey':'rViewCountRanking995', 'layoutPreset': 'editorial_masonry'},
+    <String, dynamic>{'id': 'home', 'label': '最新作品', 'labelKey':'rLatestWorks1387', 'layoutPreset': 'editorial_masonry', 'layoutConfig': <String, dynamic>{'columns': 2}},
+    <String, dynamic>{'id': 'ranking', 'label': '当前热门', 'labelKey':'rTrendingNow852', 'layoutPreset': 'editorial_masonry', 'layoutConfig': <String, dynamic>{'columns': 2}},
+    <String, dynamic>{'id': 'popular', 'label': '历史热门', 'labelKey':'rHistoricallyPopular986', 'layoutPreset': 'editorial_masonry', 'layoutConfig': <String, dynamic>{'columns': 2}},
+    <String, dynamic>{'id': 'viewed', 'label': '浏览量榜单', 'labelKey':'rViewCountRanking995', 'layoutPreset': 'editorial_masonry', 'layoutConfig': <String, dynamic>{'columns': 2}},
     <String, dynamic>{'id': 'tags', 'label': '热门搜索标签', 'labelKey':'rPopularSearchTags1110'},
     <String, dynamic>{'id': 'pools', 'label': '图池', 'labelKey':'rPools1204'},
-    <String, dynamic>{'id': 'favorites', 'label': '我的收藏', 'labelKey':'rMyFavorites1255', 'layoutPreset': 'editorial_masonry'},
+    <String, dynamic>{'id': 'favorites', 'label': '我的收藏', 'labelKey':'rMyFavorites1255', 'layoutPreset': 'editorial_masonry', 'layoutConfig': <String, dynamic>{'columns': 2}},
   ];
   description['navigation'] = <String, dynamic>{
     'startDestination': 'home',
@@ -1932,7 +1932,9 @@ Map<String, dynamic> dbReadDescription() {
       'headerStyle': 'compact',
       'floatingNav': false,
       'searchBarStyle': 'pill',
+      'browseTabsStyle': 'swipeableTabs',
     },
+    'workDetail': <String, dynamic>{'preset': 'standard'},
     'actionPolicy': <String, dynamic>{
       'primaryOrder': [
         'interaction:favorite',

@@ -99,8 +99,26 @@ Future<dynamic> _sourcePlugin(Map request) async {
         'resolveMedia',
       ],
       'entries': [
-        <String, dynamic>{'id': 'home', 'label': 'General · 18+', 'labelKey': 'home'},
+        <String, dynamic>{
+          'id': 'home',
+          'label': 'General · 18+',
+          'labelKey': 'home',
+          'layoutPreset': 'editorial_masonry',
+          'layoutConfig': <String, dynamic>{'columns': 2},
+        },
       ],
+      'presentation': <String, dynamic>{
+        'chrome': <String, dynamic>{
+          'headerStyle': 'compact',
+          'floatingNav': true,
+          'searchBarStyle': 'pill',
+          'browseTabsStyle': 'swipeableTabs',
+        },
+        'workDetail': <String, dynamic>{'preset': 'standard'},
+        'actionPolicy': <String, dynamic>{
+          'primaryOrder': ['host-star', 'download', 'share', 'host-import'],
+        },
+      },
       'browseSpecs': [
         for (final action in ['browse', 'search', 'creatorWorks'])
           <String, dynamic>{'operation': action, 'emptyPageLimit': 3},
