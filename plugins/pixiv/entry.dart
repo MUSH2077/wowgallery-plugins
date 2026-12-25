@@ -20,49 +20,6 @@ String? pixivMirrorUrl(String? raw) {
   }
   return uri.replace(host: mirror).toString();
 }
-
-Map<String, String> _pixivParseOAuthConfig(Map values, [Map? params]) {
-  String pick(Map? source, List<String> keys) {
-    if (source == null) return '';
-    for (final k in keys) {
-      final v = '${source[k] ?? ''}'.trim();
-      if (v.isNotEmpty) return v;
-    }
-    return '';
-  }
-
-  Map<String, dynamic> fromJson(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return const {};
-    final decoded = jsonDecode(trimmed);
-    if (decoded is! Map) throw const FormatException('OAuth config must be a JSON object');
-    return Map<String, dynamic>.from(decoded);
-  }
-
-  final rawParamJson = pick(params, ['oauthConfigJson']);
-  final rawSavedJson = pick(values, ['oauthConfigJson']);
-  final parsedParam = rawParamJson.isEmpty ? const <String, dynamic>{} : fromJson(rawParamJson);
-  final parsedSaved = rawSavedJson.isEmpty ? const <String, dynamic>{} : fromJson(rawSavedJson);
-
-  String resolve(List<String> directKeys, List<String> jsonKeys) {
-    for (final candidate in [
-      pick(params, directKeys),
-      pick(parsedParam, jsonKeys),
-      pick(values, directKeys),
-      pick(parsedSaved, jsonKeys),
-    ]) {
-      if (candidate.isNotEmpty) return candidate;
-    }
-    return '';
-  }
-
-  return {
-    'clientId': resolve(['oauthClientId', 'clientId', 'client_id'], ['client_id', 'clientId', 'oauthClientId']),
-    'clientSecret': resolve(['oauthClientSecret', 'clientSecret', 'client_secret'], ['client_secret', 'clientSecret', 'oauthClientSecret']),
-    'hashSecret': resolve(['oauthHashSecret', 'hashSecret', 'hash_secret'], ['hash_secret', 'hashSecret', 'oauthHashSecret']),
-    'refreshToken': resolve(['refreshToken', 'refresh_token'], ['refresh_token', 'refreshToken']),
-  };
-}
 Map<String, dynamic> pluginDescription() => {
   'creatorIntegration':{'inputs':[
     {'type':'creator','kind':'numeric'},
@@ -103,9 +60,6 @@ Map<String, dynamic> pluginDescription() => {
   'commentEmojis': pixivCommentEmojis(),
   'searchHints': [for (final count in [100,500,1000,5000,10000]) {'label':'$count 收藏', 'labelKey':'rFavorites717', 'labelArgs':{'p0':count},'suffix':'${count}users入り'}],
   'auth':{'kind':'webview','label':'登录 Pixiv', 'labelKey':'rSignInToPixiv860','refreshOperation':'refreshAuth','expiryField':'expiresAt','requiredFields':['accessToken'],
-    'methods':[
-      {'id':'webview','label':'PKCE 网页登录','labelKey':'oauthWebLogin'},
-      {'id':'config','label':'配置 OAuth 参数 / Token','labelKey':'oauthConfigLogin'}],
     'publicReads':[{'operation':'creatorCollections'},{'operation':'collection'},
       {'operation':'search','urlQueryObject':'works','parameters':{'resultType':'works'}}]},
   'mediaQualities':['medium', 'large', 'original'],
@@ -127,10 +81,6 @@ Map<String, dynamic> pluginDescription() => {
     {'key':'downloadAfterBookmark','group':'download','label':'收藏后下载', 'labelKey':'rDownloadAfterFavoriting1148','type':'boolean'},
     {'key':'bookmarkAfterDownload','group':'download','label':'下载时收藏', 'labelKey':'rFavoriteWhenDownloading1274','type':'boolean'},
     {'key':'followAfterBookmark','group':'download','label':'收藏后关注作者', 'labelKey':'rFollowCreatorAfterFavoriting1147','type':'boolean'},
-    {'key':'oauthConfigJson','group':'account','label':'OAuth 配置 JSON（一键导入）','labelKey':'oauthConfigJson','hint':'粘贴包含 client_id、client_secret、hash_secret 的 JSON（可选附带 refresh_token）','hintKey':'oauthConfigJsonHint','secret':true},
-    {'key':'oauthClientId','group':'account','label':'OAuth Client ID','labelKey':'oauthClientId','secret':true},
-    {'key':'oauthClientSecret','group':'account','label':'OAuth Client Secret','labelKey':'oauthClientSecret','secret':true},
-    {'key':'oauthHashSecret','group':'account','label':'OAuth Hash Secret（X-Client-Hash）','labelKey':'oauthHashSecret','secret':true},
     {'key':'refreshToken','group':'account','label':'Refresh Token（高级恢复）', 'labelKey':'rRefreshTokenAdvancedRecovery1467','secret':true}],
   'actions':[{'id':'favorite','label':'收藏', 'labelKey':'rFavorite449','toggle':true},
     {'id':'editFavorite','label':'收藏设置', 'labelKey':'rFavoriteSettings1151','trigger':'longPress','target':'favorite','read':'bookmarkInfo','fields':[
@@ -154,31 +104,6 @@ Future<dynamic> pluginExtra(Map request) async {
       : const [];
   final operation = request['operation'];
   if (operation == 'beginAuth') {
-    final parameters = request['parameters'] ?? {};
-    if ('${parameters['method'] ?? ''}' == 'config') {
-      return {
-        'kind': 'form',
-        'label': '配置 OAuth 参数 / Token',
-        'labelKey': 'oauthConfigLogin',
-        'fields': [
-          {'key': 'oauthConfigJson', 'label': 'OAuth 配置 JSON（一键导入）', 'labelKey': 'oauthConfigJson', 'secret': true},
-          {'key': 'oauthClientId', 'label': 'OAuth Client ID', 'labelKey': 'oauthClientId', 'secret': true},
-          {'key': 'oauthClientSecret', 'label': 'OAuth Client Secret', 'labelKey': 'oauthClientSecret', 'secret': true},
-          {'key': 'oauthHashSecret', 'label': 'OAuth Hash Secret（X-Client-Hash）', 'labelKey': 'oauthHashSecret', 'secret': true},
-          {'key': 'refreshToken', 'label': 'Refresh Token（高级恢复）', 'labelKey': 'rRefreshTokenAdvancedRecovery1467', 'secret': true},
-        ],
-      };
-    }
-    final values = await hostCall('credentials', {});
-    Map<String, String> oauth;
-    try {
-      oauth = _pixivParseOAuthConfig(values is Map ? values : const {});
-    } catch (_) {
-      return {'_error': pluginTextFallback('oauthConfigInvalid'), 'messageKey': 'oauthConfigInvalid', 'code': 'input'};
-    }
-    if (oauth['clientId']!.isEmpty || oauth['clientSecret']!.isEmpty || oauth['hashSecret']!.isEmpty) {
-      return {'_error': pluginTextFallback('oauthConfigRequired'), 'messageKey': 'oauthConfigRequired', 'code': 'input'};
-    }
     final pkce = await hostCall('crypto', {'kind':'pkce'});
     await hostCall('secretWrite', {'field':'codeVerifier','value':pkce['verifier']});
     return {'kind':'webview','url':'https://app-api.pixiv.net/web/v1/login?code_challenge=${pkce['challenge']}&code_challenge_method=S256&client=pixiv-android',
@@ -188,52 +113,22 @@ Future<dynamic> pluginExtra(Map request) async {
   if (operation != 'completeAuth' && operation != 'refreshAuth') return pixivExtended(request);
   final values = await hostCall('credentials', {});
   final parameters = request['parameters'] ?? {};
-  Map<String, String> oauth;
-  try {
-    oauth = _pixivParseOAuthConfig(
-      values is Map ? values : const {},
-      parameters is Map ? parameters : const {},
-    );
-  } catch (_) {
-    return {'_error': pluginTextFallback('oauthConfigInvalid'), 'messageKey': 'oauthConfigInvalid', 'code': 'input'};
-  }
-  final hasCode = '${parameters['code'] ?? ''}'.trim().isNotEmpty;
-  if (operation == 'completeAuth' && !hasCode) {
-    if (oauth['clientId']!.isEmpty || oauth['clientSecret']!.isEmpty || oauth['hashSecret']!.isEmpty) {
-      return {'_error': pluginTextFallback('oauthConfigRequired'), 'messageKey': 'oauthConfigRequired', 'code': 'input'};
-    }
-    for (final entry in {
-      'oauthClientId': oauth['clientId']!,
-      'oauthClientSecret': oauth['clientSecret']!,
-      'oauthHashSecret': oauth['hashSecret']!,
-      if ('${parameters['oauthConfigJson'] ?? ''}'.trim().isNotEmpty)
-        'oauthConfigJson': '${parameters['oauthConfigJson']}'.trim(),
-    }.entries) {
-      await hostCall('secretWrite', {'field': entry.key, 'value': entry.value});
-    }
-    if (oauth['refreshToken']!.isEmpty) {
-      return {'ok': true, 'notice': pluginTextFallback('oauthConfigSavedSignInNext'), 'noticeKey': 'oauthConfigSavedSignInNext'};
-    }
-  }
-  if (oauth['clientId']!.isEmpty || oauth['clientSecret']!.isEmpty || oauth['hashSecret']!.isEmpty) {
-    return {'_error': pluginTextFallback('oauthConfigRequired'), 'messageKey': 'oauthConfigRequired', 'code': 'auth'};
-  }
+  // Standard public Pixiv Android PKCE client parameters (same as PixEz / PixivPy / gallery-dl).
   final data = <String, dynamic>{
-    'client_id': oauth['clientId'],
-    'client_secret': oauth['clientSecret'],
+    'client_id': 'MOBrBDS8blbauoSck0ZfDbtuzpyT',
+    'client_secret': 'lsACyCD94FhDUtGTXi3QzcFE2uU1hqtDaKeqrdwj',
     'include_policy': 'true',
   };
-  if (operation == 'completeAuth' && hasCode) {
+  if (operation == 'completeAuth') {
     data.addAll({'grant_type':'authorization_code','code':'${parameters['code']}',
       'code_verifier':'${values['codeVerifier']}',
       'redirect_uri':'https://app-api.pixiv.net/web/v1/users/auth/pixiv/callback'});
   } else {
-    final rt = oauth['refreshToken']!;
-    if (rt.isEmpty) return {'_error':'请登录 Pixiv', 'messageKey':'rSignInToPixiv1064','code':'auth'};
-    data.addAll({'grant_type':'refresh_token','refresh_token':rt});
+    if ('${values['refreshToken'] ?? ''}'.isEmpty) return {'_error':'请登录 Pixiv', 'messageKey':'rSignInToPixiv1064','code':'auth'};
+    data.addAll({'grant_type':'refresh_token','refresh_token':'${values['refreshToken']}'});
   }
   final now = await hostCall('crypto', {'kind':'clientTime'});
-  final hash = await hostCall('crypto', {'kind':'md5','text':'${now['time']}${oauth['hashSecret']}'});
+  final hash = await hostCall('crypto', {'kind':'md5','text':'${now['time']}28c1fdd170a5204386cb1313c7077b34f83e4aaf4aa829ce78c231e05b0bae2c'});
   final response = await hostCall('http', {'url':'https://oauth.secure.pixiv.net/auth/token',
     'method':'POST','data':data,'contentType':'application/x-www-form-urlencoded',
     'headers':{'X-Client-Time':now['time'],'X-Client-Hash':hash['value'],

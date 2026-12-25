@@ -86,6 +86,26 @@ class LeakGuardTests(unittest.TestCase):
             findings = check_leaks.scan_bytes("test/demo_test.dart", line.encode(), {})
             self.assertEqual(findings, [], f"False positive on placeholder: {line!r}")
 
+        # Narrow allowlist for Pixiv public Android PKCE protocol constant only inside plugins/pixiv/.
+        pixiv_public = "lsACyCD94FhDUtGTXi3Q" + "zcFE2uU1hqtDaKeqrdwj"
+        pixiv_line = f"final m = {{'client_secret': '{pixiv_public}'}};\n"
+        self.assertEqual(
+            check_leaks.scan_bytes("plugins/pixiv/entry.dart", pixiv_line.encode(), {}),
+            [],
+        )
+        self.assertTrue(
+            any(
+                f.rule == "hardcoded-secret"
+                for f in check_leaks.scan_bytes("plugins/other/entry.dart", pixiv_line.encode(), {})
+            )
+        )
+        self.assertTrue(
+            any(
+                f.rule == "hardcoded-secret"
+                for f in check_leaks.scan_bytes("plugins/pixiv/entry.dart", map_like.encode(), {})
+            )
+        )
+
     def test_detects_local_user_paths(self) -> None:
         win_path = "C:\\" + "Users\\" + "alice123\\Documents\\sample.png\n"
         unix_path = "/" + "Users/" + "alice123/Documents/sample.png\n"
