@@ -14,7 +14,6 @@ void createPlugin(Directory root, String id) {
         'device',
         'smb',
         'webdav',
-        'pixiv',
         'sdk',
         'repository',
         'bundled',
