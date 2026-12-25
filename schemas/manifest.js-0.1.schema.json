@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wowgallery.invalid/schemas/manifest.js-0.1.schema.json",
+  "title": "WowGallery JS-0.1 Plugin Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "version",
+    "runtime",
+    "apiVersion",
+    "entry",
+    "mediaType",
+    "languages",
+    "permissions"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){2,}$",
+      "maxLength": 80,
+      "description": "Reverse-domain plugin identifier with at least 3 segments."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 240
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "runtime": {
+      "const": "js-0.1"
+    },
+    "apiVersion": {
+      "const": "0.1"
+    },
+    "minHostVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "publisher": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "entry": {
+      "const": "index.js"
+    },
+    "mediaType": {
+      "type": "string",
+      "enum": ["image", "gallery", "video", "audio", "novel", "manga", "mixed"]
+    },
+    "languages": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["network"],
+      "properties": {
+        "network": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["origins"],
+          "properties": {
+            "origins": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^https://(\\*\\.)?[a-z0-9.-]+(:[0-9]{1,5})?$"
+              }
+            },
+            "allowUnrestricted": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "authWebView": {
+          "type": "boolean",
+          "default": false
+        },
+        "loopbackProxy": {
+          "type": "boolean",
+          "default": false
+        },
+        "userConfiguredDomains": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "domainSlots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "credentialPolicy"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "description": { "type": "string", "maxLength": 160 },
+          "credentialPolicy": {
+            "type": "string",
+            "enum": ["none", "optional", "scoped"]
+          },
+          "allowRedirects": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["search", "browse", "detail", "read", "resolve", "proxy", "comments", "ratings"]
+          }
+        },
+        "surfaces": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "entry"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 32 },
+              "entry": {
+                "type": "string",
+                "enum": ["source_tab", "route", "settings"]
+              },
+              "iconToken": {
+                "type": "string",
+                "enum": ["home", "explore", "ranking", "creator", "search", "folder", "video", "audio", "book", "settings"]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

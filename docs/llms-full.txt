@@ -1,0 +1,1218 @@
+# WowGallery JS-0.1 Plugin Contract — Complete Single-File Reference
+
+Generated from single-source schemas, TypeScript definitions, and golden templates.
+Runtime: QuickJS on Android (32 MiB heap limit, timeout interrupt) & JavaScriptCore on iOS.
+Rules: Standard ECMAScript only (NO window, document, fetch, XMLHttpRequest, Buffer, fs, process, or external npm packages).
+
+---
+
+## 1. Architecture: Data-First + Optional Declarative Surface (2D Only)
+- Every data-source plugin MUST implement Layer 1 (`search`, `detail`, and `read` or `resolve`).
+- Plugins MAY declare up to 12 independent 2D surfaces under `manifest.capabilities.surfaces` and implement `renderSurface()` + `onAction()`.
+- Surfaces NEVER return HTML or raw styles; they return validated JSON ViewSpecs using semantic tones (`default | accent | muted | danger`), rendered natively by the Flutter host `SurfaceRenderer` (maxNodes <= 500, maxDepth <= 8).
+
+---
+
+## 2. TypeScript Contract: `sdk/wowgallery-plugin.d.ts`
+```ts
+// WowGallery JS-0.1 Plugin Contract (Data-First + Optional Declarative Surface)
+// Runs inside QuickJS (Android, 32 MiB heap) or JavaScriptCore (iOS).
+// Standard ECMAScript only: no window, document, fetch, Buffer, fs, or process.
+
+import type { SurfaceActionResult, SurfaceViewSpec } from './surface';
+
+export interface HostHttpRequest {
+  url: string;
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD';
+  headers?: Record<string, string>;
+  body?: string;
+  bodyEncoding?: 'utf8' | 'base64';
+  responseEncoding?: 'utf8' | 'base64';
+  responseCacheKey?: string;
+  responseCacheTtlMs?: number;
+  charset?: 'utf-8' | 'gbk' | 'gb18030' | 'latin1';
+  followRedirects?: boolean;
+  cookieMode?: 'isolated' | 'manual' | 'shared';
+  maxBytes?: number;
+  domainSlot?: string;
+}
+
+export interface HostHttpResponse {
+  status: number;
+  url?: string;
+  headers: Record<string, string>;
+  setCookies?: string[];
+  body: string;
+  bodyCacheKey?: string;
+  byteLength: number;
+}
+
+export interface HostHtmlNode {
+  text: string;
+  html: string;
+  outerHtml: string;
+  attrs: Record<string, string>;
+}
+
+export interface HostApi {
+  readonly runtime: {
+    readonly hostVersion: string;
+    readonly apiVersion: '0.1';
+    readonly platform: 'android' | 'ios' | 'node-smoke';
+    readonly unrestricted: boolean;
+    readonly locale: string;
+    readonly brightness: 'light' | 'dark';
+  };
+  readonly http: {
+    request(req: HostHttpRequest): Promise<HostHttpResponse>;
+  };
+  readonly cache: {
+    get(key: string, opts?: { encoding?: 'utf8' | 'base64' | 'hex'; offset?: number; length?: number }): Promise<string | null>;
+    readSlice(key: string, offset: number, length: number, encoding?: 'utf8' | 'base64' | 'hex'): Promise<string | null>;
+    set(key: string, value: string, opts?: { encoding?: 'utf8' | 'base64' | 'hex'; ttlMs?: number }): Promise<number>;
+    concat(destKey: string, parts: Array<{ cacheKey: string; offset?: number; length?: number } | { data: string; encoding?: 'utf8' | 'base64' | 'hex' }>, opts?: { ttlMs?: number }): Promise<number>;
+    has(key: string): Promise<boolean>;
+    size(key: string): Promise<number | null>;
+    remove(key: string): Promise<boolean>;
+    keys(): Promise<string[]>;
+    clear(): Promise<void>;
+  };
+  readonly storage: {
+    get(key: string): Promise<string | null>;
+    set(key: string, value: string, opts?: { ttlMs?: number }): Promise<void>;
+    remove(key: string): Promise<void>;
+    keys(): Promise<string[]>;
+    clear(): Promise<void>;
+  };
+  readonly cookies: {
+    get(url: string): Promise<string>;
+    set(url: string, setCookieHeader: string): Promise<void>;
+    clear(url?: string): Promise<void>;
+  };
+  readonly html: {
+    select(html: string, selector: string): Promise<HostHtmlNode[]>;
+    first(html: string, selector: string): Promise<HostHtmlNode | null>;
+    xpath(html: string, expr: string): Promise<{ text: string; texts: string[]; attrs: string[] }>;
+  };
+  readonly charset: {
+    encodeComponent(text: string, charset: 'utf-8' | 'gbk' | 'gb18030'): Promise<string>;
+    encodeForm(params: Record<string, string>, charset: 'utf-8' | 'gbk' | 'gb18030'): Promise<string>;
+  };
+  readonly crypto: {
+    md5(input: string | { cacheKey: string; offset?: number; length?: number }): Promise<string>;
+    sha1(input: string | { cacheKey: string; offset?: number; length?: number }): Promise<string>;
+    sha256(input: string | { cacheKey: string; offset?: number; length?: number }): Promise<string>;
+    sm3(input: string | { cacheKey: string; offset?: number; length?: number }): Promise<string>;
+    hmacSha256(key: string, text: string, encoding?: 'hex' | 'base64'): Promise<string>;
+    aesCtrDecryptBatch(opts: {
+      key: string;
+      keyEncoding?: 'hex' | 'base64';
+      cacheKey: string;
+      outputCacheKey: string;
+      segments: Array<{ offset: number; length: number; iv: string; skipBytes?: number }>;
+    }): Promise<{ cacheKey: string; byteLength: number }>;
+  };
+}
+
+export interface CatalogItem {
+  id: string;
+  title: string;
+  subtitle?: string;
+  coverUrl?: string;
+  mediaType: 'image' | 'gallery' | 'video' | 'audio' | 'novel' | 'manga';
+  tags?: string[];
+  badge?: string;
+}
+
+export interface SearchResult {
+  items: CatalogItem[];
+  nextCursor?: string | null;
+  hasMore: boolean;
+}
+
+export interface DetailResult {
+  id: string;
+  title: string;
+  description?: string;
+  author?: { id?: string; name: string; surfaceId?: string };
+  coverUrl?: string;
+  tags?: string[];
+  chapters?: Array<{ id: string; title: string; index: number }>;
+}
+
+export interface ProxyRequest {
+  method: 'GET' | 'HEAD';
+  path: string;
+  query: Record<string, string>;
+  range?: string;
+  params: Record<string, string>;
+}
+
+export interface ProxyResponse {
+  status: number;
+  contentType: string;
+  headers?: Record<string, string>;
+  body?: string;
+  bodyEncoding?: 'utf8' | 'base64';
+  bodyCacheKey?: string;
+  length?: number;
+  releaseAfterSend?: boolean;
+}
+
+export interface WowGalleryPlugin {
+  // Layer 1: Core Data Contract (required for global search, library, reader/player)
+  search(input: { query: string; cursor?: string; filter?: Record<string, string> }): Promise<SearchResult>;
+  detail(input: { itemId: string }): Promise<DetailResult>;
+  read?(input: { itemId: string; chapterId?: string }): Promise<Record<string, unknown>>;
+  resolve?(input: { itemId: string; episodeId?: string }): Promise<Record<string, unknown>>;
+
+  // Optional loopback stream proxy for signed/encrypted/dynamic streams
+  proxy?(req: ProxyRequest): Promise<ProxyResponse>;
+
+  // Layer 2: Optional Declarative Independent UI Surfaces
+  renderSurface?(input: {
+    surfaceId: string;
+    params?: Record<string, string | number | boolean | null>;
+    state?: Record<string, string | number | boolean | null>;
+  }): Promise<SurfaceViewSpec>;
+
+  onAction?(input: {
+    surfaceId: string;
+    event: string;
+    payload?: Record<string, unknown>;
+    state?: Record<string, string | number | boolean | null>;
+  }): Promise<SurfaceActionResult>;
+}
+
+export default function createPlugin(host: HostApi): WowGalleryPlugin;
+```
+
+---
+
+## 3. Declarative Surface Types: `sdk/surface.d.ts`
+```ts
+// WowGallery Declarative Surface Types (ViewSpec v1 + ActionSpec)
+
+export type SemanticTone = 'default' | 'accent' | 'muted' | 'danger';
+export type SurfaceDensity = 'compact' | 'regular';
+
+export interface SurfaceImageRef {
+  url: string;
+  headers?: Record<string, string>;
+  aspectRatio?: number;
+}
+
+export interface SurfacePagination {
+  cursor?: string | null;
+  hasMore: boolean;
+  event?: string;
+}
+
+export type SurfaceAction =
+  | { type: 'open_detail'; itemId: string; mediaType?: string; title?: string }
+  | { type: 'open_reader'; itemId: string; chapterId?: string }
+  | { type: 'open_player'; itemId: string; episodeId?: string }
+  | { type: 'navigate_surface'; surfaceId: string; params?: Record<string, string | number | boolean | null> }
+  | { type: 'dispatch'; event: string; payload?: Record<string, unknown> }
+  | { type: 'open_web_auth'; url: string; title?: string; cookieOrigins?: string[] }
+  | { type: 'toast'; message: string; tone?: SemanticTone }
+  | { type: 'confirm'; title: string; message: string; confirmLabel?: string; tone?: SemanticTone; onConfirm: SurfaceAction };
+
+export interface SurfaceMediaCard {
+  id?: string;
+  type: 'media_card';
+  itemId: string;
+  title: string;
+  subtitle?: string;
+  cover?: SurfaceImageRef;
+  badge?: string;
+  tone?: SemanticTone;
+  progress?: number;
+  onTap?: SurfaceAction;
+}
+
+export interface SurfaceFilterBar {
+  id?: string;
+  type: 'filter_bar';
+  stateKey: string;
+  selected?: string;
+  options: Array<{ value: string; label: string }>;
+  onChange?: SurfaceAction;
+}
+
+export interface SurfaceSearchHeader {
+  id?: string;
+  type: 'search_header';
+  stateKey: string;
+  placeholder?: string;
+  value?: string;
+  onSubmit?: SurfaceAction;
+}
+
+export interface SurfaceTabsNode {
+  id?: string;
+  type: 'tabs';
+  stateKey: string;
+  selected?: string;
+  tabs: Array<{ id: string; label: string }>;
+  onChange?: SurfaceAction;
+}
+
+export type SurfaceHeaderNode = SurfaceFilterBar | SurfaceSearchHeader | SurfaceTabsNode;
+
+export type SurfaceFormField =
+  | { type: 'text_input'; stateKey: string; label: string; placeholder?: string; value?: string; obscure?: boolean }
+  | { type: 'select'; stateKey: string; label: string; value?: string; options: Array<{ value: string; label: string }> }
+  | { type: 'switch'; stateKey: string; label: string; value?: boolean }
+  | { type: 'submit_button'; stateKey?: string; label: string; tone?: SemanticTone; onTap: SurfaceAction };
+
+export type SurfaceNode =
+  | { id?: string; type: 'section'; title: string; subtitle?: string; moreLabel?: string; moreAction?: SurfaceAction; child: SurfaceNode }
+  | { id?: string; type: 'horizontal_rail'; itemAspectRatio?: number; items: SurfaceMediaCard[] }
+  | { id?: string; type: 'grid'; columns?: 'auto' | number; itemAspectRatio?: number; pagination?: SurfacePagination; items: SurfaceMediaCard[] }
+  | { id?: string; type: 'masonry_grid'; columns?: 'auto' | number; pagination?: SurfacePagination; items: SurfaceMediaCard[] }
+  | { id?: string; type: 'list'; pagination?: SurfacePagination; items: SurfaceMediaCard[] }
+  | { id?: string; type: 'banner_carousel'; items: SurfaceMediaCard[] }
+  | { id?: string; type: 'hero_header'; title: string; subtitle?: string; avatar?: SurfaceImageRef; banner?: SurfaceImageRef; primaryAction?: { label: string; tone?: SemanticTone; action: SurfaceAction } }
+  | { id?: string; type: 'stat_row'; stats: Array<{ label: string; value: string; tone?: SemanticTone }> }
+  | { id?: string; type: 'tag_cloud'; tags: Array<{ label: string; tone?: SemanticTone; onTap?: SurfaceAction }> }
+  | { id?: string; type: 'markdown_block'; markdown: string }
+  | { id?: string; type: 'notice_banner'; title?: string; message: string; tone?: SemanticTone; actionLabel?: string; onAction?: SurfaceAction }
+  | SurfaceFilterBar
+  | SurfaceSearchHeader
+  | SurfaceTabsNode
+  | { id?: string; type: 'form'; title?: string; fields: SurfaceFormField[] };
+
+export interface SurfaceViewSpec {
+  schemaVersion: 1;
+  title: string;
+  subtitle?: string;
+  density?: SurfaceDensity;
+  state?: Record<string, string | number | boolean | null>;
+  layout: {
+    refreshable?: boolean;
+    header?: SurfaceHeaderNode;
+    body: SurfaceNode[];
+  };
+}
+
+export interface SurfaceActionResult {
+  view?: SurfaceViewSpec;
+  appendItems?: { targetId: string; items: SurfaceMediaCard[]; pagination?: SurfacePagination };
+  patchState?: Record<string, string | number | boolean | null>;
+  action?: SurfaceAction;
+}
+```
+
+---
+
+## 4. Manifest JSON Schema (`schemas/manifest.js-0.1.schema.json`)
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wowgallery.invalid/schemas/manifest.js-0.1.schema.json",
+  "title": "WowGallery JS-0.1 Plugin Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "version",
+    "runtime",
+    "apiVersion",
+    "entry",
+    "mediaType",
+    "languages",
+    "permissions"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){2,}$",
+      "maxLength": 80,
+      "description": "Reverse-domain plugin identifier with at least 3 segments."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 240
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "runtime": {
+      "const": "js-0.1"
+    },
+    "apiVersion": {
+      "const": "0.1"
+    },
+    "minHostVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "publisher": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "entry": {
+      "const": "index.js"
+    },
+    "mediaType": {
+      "type": "string",
+      "enum": ["image", "gallery", "video", "audio", "novel", "manga", "mixed"]
+    },
+    "languages": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["network"],
+      "properties": {
+        "network": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["origins"],
+          "properties": {
+            "origins": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^https://(\\*\\.)?[a-z0-9.-]+(:[0-9]{1,5})?$"
+              }
+            },
+            "allowUnrestricted": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "authWebView": {
+          "type": "boolean",
+          "default": false
+        },
+        "loopbackProxy": {
+          "type": "boolean",
+          "default": false
+        },
+        "userConfiguredDomains": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "domainSlots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "credentialPolicy"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "description": { "type": "string", "maxLength": 160 },
+          "credentialPolicy": {
+            "type": "string",
+            "enum": ["none", "optional", "scoped"]
+          },
+          "allowRedirects": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["search", "browse", "detail", "read", "resolve", "proxy", "comments", "ratings"]
+          }
+        },
+        "surfaces": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "entry"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 32 },
+              "entry": {
+                "type": "string",
+                "enum": ["source_tab", "route", "settings"]
+              },
+              "iconToken": {
+                "type": "string",
+                "enum": ["home", "explore", "ranking", "creator", "search", "folder", "video", "audio", "book", "settings"]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+---
+
+## 5. Declarative Surface JSON Schema (`schemas/surface.schema.json`)
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wowgallery.invalid/schemas/surface.schema.json",
+  "title": "WowGallery Declarative Surface ViewSpec v1",
+  "description": "Strict 2D declarative UI schema for data-source plugin surfaces. Host enforces maxNodes <= 500 and maxDepth <= 8 and maps semantic tokens to the active theme.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "title", "layout"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "subtitle": { "type": "string", "maxLength": 120 },
+    "density": { "type": "string", "enum": ["compact", "regular"], "default": "regular" },
+    "state": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["body"],
+      "properties": {
+        "refreshable": { "type": "boolean", "default": true },
+        "header": { "$ref": "#/$defs/headerNode" },
+        "body": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/node" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "tone": {
+      "type": "string",
+      "enum": ["default", "accent", "muted", "danger"]
+    },
+    "imageRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "minLength": 1 },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "aspectRatio": { "type": "number", "minimum": 0.25, "maximum": 4.0 }
+      }
+    },
+    "pagination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hasMore"],
+      "properties": {
+        "cursor": { "type": ["string", "null"] },
+        "hasMore": { "type": "boolean" },
+        "event": { "type": "string", "default": "load_more" }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": ["type", "itemId"],
+          "properties": {
+            "type": { "const": "open_detail" },
+            "itemId": { "type": "string", "minLength": 1 },
+            "mediaType": { "type": "string" },
+            "title": { "type": "string" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "itemId"],
+          "properties": {
+            "type": { "const": "open_reader" },
+            "itemId": { "type": "string", "minLength": 1 },
+            "chapterId": { "type": "string" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "itemId"],
+          "properties": {
+            "type": { "const": "open_player" },
+            "itemId": { "type": "string", "minLength": 1 },
+            "episodeId": { "type": "string" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "surfaceId"],
+          "properties": {
+            "type": { "const": "navigate_surface" },
+            "surfaceId": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+            "params": {
+              "type": "object",
+              "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "event"],
+          "properties": {
+            "type": { "const": "dispatch" },
+            "event": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "payload": { "type": "object" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "url"],
+          "properties": {
+            "type": { "const": "open_web_auth" },
+            "url": { "type": "string", "pattern": "^https://" },
+            "title": { "type": "string", "maxLength": 48 },
+            "cookieOrigins": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^https://" }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "message"],
+          "properties": {
+            "type": { "const": "toast" },
+            "message": { "type": "string", "minLength": 1, "maxLength": 160 },
+            "tone": { "$ref": "#/$defs/tone" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "title", "message", "onConfirm"],
+          "properties": {
+            "type": { "const": "confirm" },
+            "title": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "message": { "type": "string", "minLength": 1, "maxLength": 240 },
+            "confirmLabel": { "type": "string", "maxLength": 24 },
+            "tone": { "$ref": "#/$defs/tone" },
+            "onConfirm": { "$ref": "#/$defs/action" }
+          }
+        }
+      ]
+    },
+    "headerNode": {
+      "oneOf": [
+        { "$ref": "#/$defs/filterBar" },
+        { "$ref": "#/$defs/searchHeader" },
+        { "$ref": "#/$defs/tabsNode" }
+      ]
+    },
+    "filterBar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "stateKey", "options"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "const": "filter_bar" },
+        "stateKey": { "type": "string", "minLength": 1 },
+        "selected": { "type": "string" },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "label"],
+            "properties": {
+              "value": { "type": "string" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 32 }
+            }
+          }
+        },
+        "onChange": { "$ref": "#/$defs/action" }
+      }
+    },
+    "searchHeader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "stateKey"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "const": "search_header" },
+        "stateKey": { "type": "string", "minLength": 1 },
+        "placeholder": { "type": "string", "maxLength": 64 },
+        "value": { "type": "string" },
+        "onSubmit": { "$ref": "#/$defs/action" }
+      }
+    },
+    "tabsNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "stateKey", "tabs"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "const": "tabs" },
+        "stateKey": { "type": "string", "minLength": 1 },
+        "selected": { "type": "string" },
+        "tabs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 24 }
+            }
+          }
+        },
+        "onChange": { "$ref": "#/$defs/action" }
+      }
+    },
+    "mediaCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "itemId", "title"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "const": "media_card" },
+        "itemId": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 120 },
+        "cover": { "$ref": "#/$defs/imageRef" },
+        "badge": { "type": "string", "maxLength": 24 },
+        "tone": { "$ref": "#/$defs/tone" },
+        "progress": { "type": "number", "minimum": 0, "maximum": 1 },
+        "onTap": { "$ref": "#/$defs/action" }
+      }
+    },
+    "formField": {
+      "type": "object",
+      "required": ["type", "stateKey", "label"],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": ["type", "stateKey", "label"],
+          "properties": {
+            "type": { "const": "text_input" },
+            "stateKey": { "type": "string" },
+            "label": { "type": "string" },
+            "placeholder": { "type": "string" },
+            "value": { "type": "string" },
+            "obscure": { "type": "boolean" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "stateKey", "label", "options"],
+          "properties": {
+            "type": { "const": "select" },
+            "stateKey": { "type": "string" },
+            "label": { "type": "string" },
+            "value": { "type": "string" },
+            "options": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["value", "label"],
+                "properties": {
+                  "value": { "type": "string" },
+                  "label": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "stateKey", "label"],
+          "properties": {
+            "type": { "const": "switch" },
+            "stateKey": { "type": "string" },
+            "label": { "type": "string" },
+            "value": { "type": "boolean" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "label", "onTap"],
+          "properties": {
+            "type": { "const": "submit_button" },
+            "stateKey": { "type": "string" },
+            "label": { "type": "string" },
+            "tone": { "$ref": "#/$defs/tone" },
+            "onTap": { "$ref": "#/$defs/action" }
+          }
+        }
+      ]
+    },
+    "node": {
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": ["type", "title", "child"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "section" },
+            "title": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "subtitle": { "type": "string", "maxLength": 120 },
+            "moreLabel": { "type": "string", "maxLength": 24 },
+            "moreAction": { "$ref": "#/$defs/action" },
+            "child": { "$ref": "#/$defs/node" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "items"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "horizontal_rail" },
+            "itemAspectRatio": { "type": "number", "minimum": 0.4, "maximum": 2.5 },
+            "items": {
+              "type": "array",
+              "maxItems": 60,
+              "items": { "$ref": "#/$defs/mediaCard" }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "items"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "grid" },
+            "columns": { "oneOf": [{ "const": "auto" }, { "type": "integer", "minimum": 1, "maximum": 6 }] },
+            "itemAspectRatio": { "type": "number", "minimum": 0.4, "maximum": 2.5 },
+            "pagination": { "$ref": "#/$defs/pagination" },
+            "items": {
+              "type": "array",
+              "maxItems": 200,
+              "items": { "$ref": "#/$defs/mediaCard" }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "items"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "masonry_grid" },
+            "columns": { "oneOf": [{ "const": "auto" }, { "type": "integer", "minimum": 2, "maximum": 6 }] },
+            "pagination": { "$ref": "#/$defs/pagination" },
+            "items": {
+              "type": "array",
+              "maxItems": 200,
+              "items": { "$ref": "#/$defs/mediaCard" }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "items"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "list" },
+            "pagination": { "$ref": "#/$defs/pagination" },
+            "items": {
+              "type": "array",
+              "maxItems": 200,
+              "items": { "$ref": "#/$defs/mediaCard" }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "items"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "banner_carousel" },
+            "items": {
+              "type": "array",
+              "maxItems": 12,
+              "items": { "$ref": "#/$defs/mediaCard" }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "title"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "hero_header" },
+            "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+            "subtitle": { "type": "string", "maxLength": 160 },
+            "avatar": { "$ref": "#/$defs/imageRef" },
+            "banner": { "$ref": "#/$defs/imageRef" },
+            "primaryAction": {
+              "type": "object",
+              "required": ["label", "action"],
+              "properties": {
+                "label": { "type": "string", "maxLength": 24 },
+                "tone": { "$ref": "#/$defs/tone" },
+                "action": { "$ref": "#/$defs/action" }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "stats"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "stat_row" },
+            "stats": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["label", "value"],
+                "properties": {
+                  "label": { "type": "string", "maxLength": 24 },
+                  "value": { "type": "string", "maxLength": 32 },
+                  "tone": { "$ref": "#/$defs/tone" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "tags"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "tag_cloud" },
+            "tags": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["label"],
+                "properties": {
+                  "label": { "type": "string", "maxLength": 32 },
+                  "tone": { "$ref": "#/$defs/tone" },
+                  "onTap": { "$ref": "#/$defs/action" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "markdown"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "markdown_block" },
+            "markdown": { "type": "string", "maxLength": 8192 }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["type", "message"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "notice_banner" },
+            "title": { "type": "string", "maxLength": 64 },
+            "message": { "type": "string", "maxLength": 240 },
+            "tone": { "$ref": "#/$defs/tone" },
+            "actionLabel": { "type": "string", "maxLength": 24 },
+            "onAction": { "$ref": "#/$defs/action" }
+          }
+        },
+        { "$ref": "#/$defs/filterBar" },
+        { "$ref": "#/$defs/searchHeader" },
+        { "$ref": "#/$defs/tabsNode" },
+        {
+          "additionalProperties": false,
+          "required": ["type", "fields"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "const": "form" },
+            "title": { "type": "string", "maxLength": 64 },
+            "fields": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 24,
+              "items": { "$ref": "#/$defs/formField" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+---
+
+## 6. Golden Example A: Data Source with Declarative Independent Surfaces
+```js
+const ORIGIN = 'https://api.example.com';
+
+function toCard(item) {
+  return {
+    type: 'media_card',
+    itemId: String(item.id),
+    title: item.title,
+    subtitle: item.authorName || '',
+    cover: item.coverUrl ? { url: item.coverUrl, aspectRatio: item.aspectRatio || 0.75 } : undefined,
+    badge: item.badge || undefined,
+    onTap: { type: 'open_detail', itemId: String(item.id), mediaType: 'gallery', title: item.title },
+  };
+}
+
+export default function createPlugin(host) {
+  async function loadFeed(period = 'day', cursor = '1') {
+    const res = await host.http.request({
+      url: `${ORIGIN}/v1/discover?period=${encodeURIComponent(period)}&page=${encodeURIComponent(cursor)}`,
+    });
+    return JSON.parse(res.body);
+  }
+
+  return {
+    async search({ query = '', cursor = '1' }) {
+      const q = await host.charset.encodeComponent(query, 'utf-8');
+      const res = await host.http.request({ url: `${ORIGIN}/v1/search?q=${q}&page=${cursor}` });
+      const data = JSON.parse(res.body);
+      return {
+        items: (data.items || []).map((item) => ({
+          id: String(item.id),
+          title: item.title,
+          subtitle: item.authorName,
+          coverUrl: item.coverUrl,
+          mediaType: 'gallery',
+          tags: item.tags || [],
+        })),
+        nextCursor: data.nextCursor || null,
+        hasMore: Boolean(data.nextCursor),
+      };
+    },
+
+    async detail({ itemId }) {
+      const res = await host.http.request({ url: `${ORIGIN}/v1/works/${encodeURIComponent(itemId)}` });
+      const data = JSON.parse(res.body);
+      return {
+        id: String(data.id),
+        title: data.title,
+        description: data.description || '',
+        author: data.author ? { id: String(data.author.id), name: data.author.name, surfaceId: 'creator' } : undefined,
+        coverUrl: data.coverUrl,
+        tags: data.tags || [],
+      };
+    },
+
+    async renderSurface({ surfaceId, params = {}, state = {} }) {
+      if (surfaceId === 'creator') {
+        const creatorId = String(params.creatorId || 'author-1');
+        const res = await host.http.request({ url: `${ORIGIN}/v1/creators/${encodeURIComponent(creatorId)}` });
+        const creator = JSON.parse(res.body);
+        return {
+          schemaVersion: 1,
+          title: creator.name,
+          layout: {
+            refreshable: true,
+            body: [
+              {
+                type: 'hero_header',
+                title: creator.name,
+                subtitle: creator.bio,
+                avatar: creator.avatarUrl ? { url: creator.avatarUrl } : undefined,
+              },
+              {
+                type: 'stat_row',
+                stats: [
+                  { label: '作品', value: String(creator.workCount ?? 0) },
+                  { label: '关注', value: String(creator.followers ?? 0), tone: 'accent' },
+                ],
+              },
+              {
+                id: 'creator_grid',
+                type: 'masonry_grid',
+                columns: 'auto',
+                items: (creator.works || []).map(toCard),
+              },
+            ],
+          },
+        };
+      }
+
+      const period = String(state.period || params.period || 'day');
+      const data = await loadFeed(period, '1');
+      return {
+        schemaVersion: 1,
+        title: surfaceId === 'ranking' ? '热门榜单' : '精选发现',
+        state: { period },
+        layout: {
+          refreshable: true,
+          header: {
+            id: 'period_filter',
+            type: 'filter_bar',
+            stateKey: 'period',
+            selected: period,
+            options: [
+              { value: 'day', label: '日榜' },
+              { value: 'week', label: '周榜' },
+              { value: 'month', label: '月榜' },
+            ],
+            onChange: { type: 'dispatch', event: 'change_period' },
+          },
+          body: [
+            {
+              type: 'section',
+              title: '编辑精选',
+              moreLabel: '查看榜单',
+              moreAction: { type: 'navigate_surface', surfaceId: 'ranking', params: { period } },
+              child: {
+                type: 'horizontal_rail',
+                itemAspectRatio: 0.72,
+                items: (data.featured || []).map(toCard),
+              },
+            },
+            {
+              id: 'discover_feed',
+              type: 'masonry_grid',
+              columns: 'auto',
+              pagination: { cursor: data.nextCursor || null, hasMore: Boolean(data.nextCursor), event: 'load_more' },
+              items: (data.items || []).map(toCard),
+            },
+          ],
+        },
+      };
+    },
+
+    async onAction({ surfaceId, event, payload = {}, state = {} }) {
+      if (event === 'change_period') {
+        const nextPeriod = String(payload.value || 'day');
+        const view = await this.renderSurface({ surfaceId, state: { ...state, period: nextPeriod } });
+        return { view, patchState: { period: nextPeriod } };
+      }
+      if (event === 'load_more') {
+        const period = String(state.period || 'day');
+        const cursor = String(payload.cursor || '2');
+        const data = await loadFeed(period, cursor);
+        return {
+          appendItems: {
+            targetId: 'discover_feed',
+            items: (data.items || []).map(toCard),
+            pagination: { cursor: data.nextCursor || null, hasMore: Boolean(data.nextCursor), event: 'load_more' },
+          },
+        };
+      }
+      return { action: { type: 'toast', message: `Unhandled event: ${event}`, tone: 'muted' } };
+    },
+  };
+}
+```
+
+---
+
+## 7. Golden Example B: Custom Video Protocol with `host.cache`, SM3, Batch AES-CTR & `proxy()`
+```js
+const ORIGIN = 'https://api.example.com';
+const DEMO_KEY_HEX = '00112233445566778899aabbccddeeff';
+const DEMO_IV_HEX = '0102030405060708090a0b0c0d0e0f10';
+
+export default function createPlugin(host) {
+  return {
+    async search({ query = '' }) {
+      const res = await host.http.request({
+        url: `${ORIGIN}/v1/videos?q=${encodeURIComponent(query)}`,
+      });
+      const data = JSON.parse(res.body);
+      return {
+        items: (data.items || []).map((v) => ({
+          id: String(v.id),
+          title: v.title,
+          coverUrl: v.coverUrl,
+          mediaType: 'video',
+        })),
+        nextCursor: null,
+        hasMore: false,
+      };
+    },
+
+    async detail({ itemId }) {
+      return {
+        id: String(itemId),
+        title: `Encrypted Stream ${itemId}`,
+        chapters: [{ id: 'ep-1', title: 'Episode 1', index: 0 }],
+      };
+    },
+
+    async resolve({ itemId }) {
+      return {
+        kind: 'video',
+        sources: [
+          {
+            label: '1080p Proxy',
+            mimeType: 'video/mp4',
+            proxy: { streamPath: `/stream/${encodeURIComponent(itemId)}.mp4` },
+          },
+        ],
+      };
+    },
+
+    async proxy(req) {
+      const streamPath = req.params?.streamPath || req.path;
+      const res = await host.http.request({
+        url: `${ORIGIN}${streamPath}`,
+        headers: req.range ? { Range: req.range } : {},
+        responseCacheKey: 'raw:seg',
+        responseCacheTtlMs: 60000,
+      });
+      const digest = await host.crypto.sm3({ cacheKey: 'raw:seg' });
+      const out = await host.crypto.aesCtrDecryptBatch({
+        key: DEMO_KEY_HEX,
+        keyEncoding: 'hex',
+        cacheKey: 'raw:seg',
+        outputCacheKey: 'plain:seg',
+        segments: [{ offset: 0, length: res.byteLength, iv: DEMO_IV_HEX, skipBytes: 0 }],
+      });
+      await host.cache.remove('raw:seg');
+      return {
+        status: req.range ? 206 : 200,
+        contentType: 'video/mp4',
+        headers: {
+          'accept-ranges': 'bytes',
+          'x-sm3': digest,
+        },
+        bodyCacheKey: out.cacheKey,
+        length: out.byteLength,
+        releaseAfterSend: true,
+      };
+    },
+  };
+}
+```
