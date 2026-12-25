@@ -1,4 +1,4 @@
-// Pure WebView-session Pixiv Web Ajax plugin (P1, 0.2.0 full feature parity).
+// Pure WebView-session Pixiv Web Ajax plugin (P1, 0.3.1 host-aligned full parity).
 // Zero embedded OAuth client credentials or third-party app secrets.
 Map<String, dynamic> pwMap(dynamic v) =>
     v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
@@ -25,6 +25,113 @@ Map<String, dynamic> pwMessageError(String key, String code) => {
 };
 
 Map<String, dynamic> pwMediaHeaders() => {'Referer': 'https://www.pixiv.net/'};
+
+Map<String, dynamic> pwMediaResource(
+  String url, {
+  String mimeType = 'image/jpeg',
+}) => {
+  'kind': 'http',
+  'locator': url,
+  'headers': pwMediaHeaders(),
+  'mimeType': mimeType,
+};
+
+String pwUpgradeThumbUrl(String url) {
+  if (url.contains('/c/250x250_80_a2/img-master/') &&
+      url.endsWith('_square1200.jpg')) {
+    return url
+        .replaceFirst('/c/250x250_80_a2/img-master/', '/c/540x540_70/img-master/')
+        .replaceFirst(RegExp(r'_square1200\.jpg$'), '_master1200.jpg');
+  }
+  return url;
+}
+
+String pwMimeFromUrl(String url) {
+  final lower = url.toLowerCase();
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  return 'image/jpeg';
+}
+
+Map<String, dynamic> pwCreatorRef({
+  required String uid,
+  required String name,
+  String? avatar,
+  String? background,
+  String? bio,
+  bool? isFollowed,
+}) {
+  final cleanName = name.isEmpty ? uid : name;
+  return {
+    'id': uid,
+    'name': cleanName,
+    'displayName': cleanName,
+    'lookupKey': uid,
+    'canonicalKey': 'pixiv:$uid',
+    'identity': {'namespace': 'pixiv', 'id': uid, 'verified': true},
+    'profileUrl': 'https://www.pixiv.net/users/$uid',
+    'sourceUrl': 'https://www.pixiv.net/users/$uid',
+    if (bio != null && bio.isNotEmpty) 'bio': bio,
+    if (bio != null && bio.isNotEmpty) 'description': bio,
+    if (avatar != null) 'avatarUrl': avatar,
+    if (avatar != null)
+      'avatarResource': pwMediaResource(avatar, mimeType: pwMimeFromUrl(avatar)),
+    if (background != null) 'backgroundUrl': background,
+    if (background != null)
+      'backgroundResource': pwMediaResource(
+        background,
+        mimeType: pwMimeFromUrl(background),
+      ),
+    if (isFollowed != null) 'isFollowed': isFollowed,
+    'accounts': [
+      {
+        'sourceId': 'pixiv-web',
+        'id': uid,
+        'name': cleanName,
+        'lookupKey': uid,
+        'url': 'https://www.pixiv.net/users/$uid',
+      },
+    ],
+  };
+}
+
+Map<String, dynamic> pwAssetRecord({
+  required String id,
+  required String kind,
+  required String preview,
+  String? squareMedium,
+  String? medium,
+  String? large,
+  String? original,
+  int? width,
+  int? height,
+  String? mimeType,
+}) {
+  final effMedium = (medium != null && medium.isNotEmpty) ? medium : preview;
+  final effLarge = (large != null && large.isNotEmpty) ? large : effMedium;
+  final effMime = (mimeType != null && mimeType.isNotEmpty)
+      ? mimeType
+      : pwMimeFromUrl(original ?? effLarge);
+  return {
+    'id': id,
+    'kind': kind,
+    'previewUrl': preview,
+    'thumbnailUrl': preview,
+    if (squareMedium != null && squareMedium.isNotEmpty)
+      'squareMediumUrl': squareMedium,
+    'mediumUrl': effMedium,
+    'largeUrl': effLarge,
+    if (original != null && original.isNotEmpty) 'originalUrl': original,
+    if (width != null) 'width': width,
+    if (height != null) 'height': height,
+    'mimeType': effMime,
+    'thumbnailResource': pwMediaResource(
+      preview,
+      mimeType: pwMimeFromUrl(preview),
+    ),
+  };
+}
 
 List<String> _pwActiveMediaMirrors = const [];
 
@@ -152,6 +259,7 @@ String pwExtractCsrfToken(dynamic raw) {
   final text = pwStr(raw);
   final patterns = [
     RegExp(r'"token"\s*:\s*"([a-f0-9]{32,128})"'),
+    RegExp(r'\\"token\\"\s*:\s*\\"([a-f0-9]{32,128})\\"'),
     RegExp(r'&quot;token&quot;\s*:\s*&quot;([a-f0-9]{32,128})&quot;'),
   ];
   for (final p in patterns) {
@@ -289,12 +397,15 @@ Map<String, dynamic>? pwWorkFromAjaxSummary(dynamic raw, [Map? tagTranslation]) 
   final id = pwStr(m['id'] ?? m['illustId']);
   if (!pwDigits(id)) return null;
   final urls = pwMap(m['urls']);
-  final thumb = pwPximgUrl(
-    m['url'] ?? urls['thumb'] ?? urls['small'] ?? urls['mini'],
+  final rawThumb = pwPximgUrl(
+    urls['small'] ?? m['url'] ?? urls['thumb'] ?? urls['mini'],
   );
-  if (thumb == null) return null;
-  final medium = pwPximgUrl(urls['regular'] ?? urls['small']) ?? thumb;
-  final original = pwPximgUrl(urls['original']) ?? medium;
+  if (rawThumb == null) return null;
+  final square = pwPximgUrl(urls['thumb'] ?? m['url']) ?? rawThumb;
+  final preview = pwPximgUrl(urls['small']) ?? pwUpgradeThumbUrl(rawThumb);
+  final medium = pwPximgUrl(urls['small']) ?? preview;
+  final large = pwPximgUrl(urls['regular']) ?? medium;
+  final original = pwPximgUrl(urls['original']);
   final xRestrict = pwInt(m['xRestrict']) ?? 0;
   final aiType = pwInt(m['aiType']) ?? 0;
   final uid = pwStr(m['userId']);
@@ -304,14 +415,20 @@ Map<String, dynamic>? pwWorkFromAjaxSummary(dynamic raw, [Map? tagTranslation]) 
   final tags = pwTagsFrom(rawTags, tagTranslation);
   final pageCount = (pwInt(m['pageCount']) ?? 1) > 0 ? (pwInt(m['pageCount']) ?? 1) : 1;
   final illustType = pwInt(m['illustType']) ?? 0;
+  final workType = illustType == 2
+      ? 'ugoira'
+      : (illustType == 1 ? 'manga' : 'illust');
   final bookmarkCount = pwInt(m['bookmarkCount']);
   final viewCount = pwInt(m['viewCount']);
   final commentCount = pwInt(m['commentCount']);
   final seriesNav = pwMap(m['seriesNavData']);
   final rating = pwRating(xRestrict);
+  final assetId = pageCount > 1 ? '$id-0' : id;
   return {
     'id': id,
     'sourceWorkId': id,
+    'type': workType,
+    'mediaComplete': false,
     'title': pwStr(m['title']).isEmpty ? 'Pixiv #$id' : pwStr(m['title']),
     if (rating != null) 'rating': rating,
     'isAiGenerated': aiType == 2,
@@ -333,34 +450,23 @@ Map<String, dynamic>? pwWorkFromAjaxSummary(dynamic raw, [Map? tagTranslation]) 
             : pwStr(seriesNav['title']),
       },
     if (pwDigits(uid))
-      'creator': {
-        'id': uid,
-        'name': uname.isEmpty ? uid : uname,
-        'displayName': uname.isEmpty ? uid : uname,
-        'profileUrl': 'https://www.pixiv.net/users/$uid',
-        'sourceUrl': 'https://www.pixiv.net/users/$uid',
-        if (avatar != null) 'avatarUrl': avatar,
-      },
+      'creator': pwCreatorRef(uid: uid, name: uname, avatar: avatar),
     if (pwDigits(uid)) 'canonicalCreatorKey': 'pixiv:$uid',
     'tags': tags,
     'isFavorite': m['bookmarkData'] is Map,
     'isFavorited': m['bookmarkData'] is Map,
     'assets': [
-      {
-        'id': '${id}_p0',
-        'kind': illustType == 2 ? 'ugoira' : 'image',
-        'previewUrl': thumb,
-        'squareMediumUrl': thumb,
-        'mediumUrl': medium,
-        'largeUrl': medium,
-        'originalUrl': original,
-        if (pwInt(m['width']) != null) 'width': pwInt(m['width']),
-        if (pwInt(m['height']) != null) 'height': pwInt(m['height']),
-        'mimeType': original.toLowerCase().endsWith('.png')
-            ? 'image/png'
-            : 'image/jpeg',
-        'headers': pwMediaHeaders(),
-      },
+      pwAssetRecord(
+        id: assetId,
+        kind: illustType == 2 ? 'ugoira' : 'image',
+        preview: preview,
+        squareMedium: square,
+        medium: medium,
+        large: large,
+        original: original,
+        width: pwInt(m['width']),
+        height: pwInt(m['height']),
+      ),
     ],
   };
 }
@@ -379,13 +485,22 @@ Map<String, dynamic>? pwWorkFromRankingRow(dynamic raw) {
   final rating = sexual >= 2 ? 'r18g' : (sexual == 1 ? 'r18' : null);
   final aiType = pwInt(m['illust_ai_type']) ?? 0;
   final illustType = pwStr(m['illust_type']);
+  final workType = illustType == '2'
+      ? 'ugoira'
+      : (illustType == '1' ? 'manga' : 'illust');
+  final pageCount = (pwInt(m['illust_page_count']) ?? 1) > 0
+      ? (pwInt(m['illust_page_count']) ?? 1)
+      : 1;
+  final assetId = pageCount > 1 ? '$id-0' : id;
   return {
     'id': id,
     'sourceWorkId': id,
+    'type': workType,
+    'mediaComplete': false,
     'title': pwStr(m['title']).isEmpty ? 'Pixiv #$id' : pwStr(m['title']),
     if (rating != null) 'rating': rating,
     'isAiGenerated': aiType == 2,
-    'pageCount': pwInt(m['illust_page_count']) ?? 1,
+    'pageCount': pageCount,
     'pageUrl': 'https://www.pixiv.net/artworks/$id',
     if (pwStr(m['date']).isNotEmpty) 'postedAt': pwStr(m['date']),
     if (pwInt(m['view_count']) != null || pwInt(m['rating_count']) != null)
@@ -394,31 +509,22 @@ Map<String, dynamic>? pwWorkFromRankingRow(dynamic raw) {
         if (pwInt(m['view_count']) != null) 'views': pwInt(m['view_count']),
       },
     if (pwDigits(uid))
-      'creator': {
-        'id': uid,
-        'name': uname.isEmpty ? uid : uname,
-        'displayName': uname.isEmpty ? uid : uname,
-        'profileUrl': 'https://www.pixiv.net/users/$uid',
-        'sourceUrl': 'https://www.pixiv.net/users/$uid',
-        if (avatar != null) 'avatarUrl': avatar,
-      },
+      'creator': pwCreatorRef(uid: uid, name: uname, avatar: avatar),
     if (pwDigits(uid)) 'canonicalCreatorKey': 'pixiv:$uid',
     'tags': pwTagsFrom(m['tags']),
     'isFavorite': m['is_bookmarked'] == true,
     'isFavorited': m['is_bookmarked'] == true,
     'assets': [
-      {
-        'id': '${id}_p0',
-        'kind': illustType == '2' ? 'ugoira' : 'image',
-        'previewUrl': thumb,
-        'squareMediumUrl': thumb,
-        'mediumUrl': thumb,
-        'largeUrl': thumb,
-        if (pwInt(m['width']) != null) 'width': pwInt(m['width']),
-        if (pwInt(m['height']) != null) 'height': pwInt(m['height']),
-        'mimeType': 'image/jpeg',
-        'headers': pwMediaHeaders(),
-      },
+      pwAssetRecord(
+        id: assetId,
+        kind: illustType == '2' ? 'ugoira' : 'image',
+        preview: thumb,
+        squareMedium: thumb,
+        medium: thumb,
+        large: thumb,
+        width: pwInt(m['width']),
+        height: pwInt(m['height']),
+      ),
     ],
   };
 }
@@ -443,6 +549,7 @@ List<Map<String, dynamic>> pwCommentEmojis() {
         'resource': {
           'kind': 'http',
           'locator': 'https://s.pximg.net/common/images/emoji/$id.png',
+          'headers': pwMediaHeaders(),
         },
       });
     }
@@ -735,7 +842,7 @@ List<Map<String, dynamic>> pwBrowseSpecs(bool premium) {
   ];
 }
 
-Map<String, dynamic> pwDescribe(bool premium) => {
+Map<String, dynamic> pwDescribe(bool premium, {bool loggedIn = false}) => {
   'creatorIntegration': {
     'inputs': [
       {'type': 'creator', 'kind': 'numeric'},
@@ -797,6 +904,7 @@ Map<String, dynamic> pwDescribe(bool premium) => {
     'resolveCreator',
     'beginAuth',
     'completeAuth',
+    'accountInfo',
     'signOut',
   ],
   'entries': [
@@ -823,7 +931,7 @@ Map<String, dynamic> pwDescribe(bool premium) => {
     },
   },
   'navigation': {
-    'startDestination': 'discover',
+    'startDestination': loggedIn ? 'home' : 'discover',
     'destinations': [
       {
         'id': 'home',
@@ -915,6 +1023,9 @@ Map<String, dynamic> pwDescribe(bool premium) => {
     'label': '登录 Pixiv 网页版',
     'labelKey': 'signInTitle',
     'requiredFields': ['authToken'],
+    'credentialKeys': ['authToken', 'csrfToken', 'userId', 'accountName', 'accountTier'],
+    'identityOperation': 'accountInfo',
+    'identityCredential': 'userId',
     'methods': [
       {'id': 'webview', 'label': '网页登录', 'labelKey': 'webLogin'},
       {'id': 'cookie', 'label': 'Cookie 登录', 'labelKey': 'cookieLogin'},
@@ -1148,16 +1259,19 @@ Future<Map<String, dynamic>> pwCompleteAuth(Map p) async {
   var csrfToken = '';
   final home = await pwHttp('/', session, responseType: 'text');
   if (home['_error'] == null) {
-    final html = pwStr(home['data']);
-    csrfToken = pwExtractCsrfToken(html);
-    final nameMatch = RegExp(r'"name"\s*:\s*"([^"]{1,120})"').firstMatch(html);
-    if (nameMatch != null) accountName = nameMatch.group(1) ?? '';
+    csrfToken = pwExtractCsrfToken(home['data']);
   }
   if (userId.isEmpty) {
     final uid = pwStr(extraBody['userId']);
     if (pwDigits(uid)) userId = uid;
   }
   if (userId.isEmpty) return pwError('auth');
+  final profile = await pwHttp('/ajax/user/$userId', session, query: {'lang': 'zh'});
+  if (profile['_error'] == null) {
+    final pBody = pwMap(pwMap(profile['data'])['body']);
+    final realName = pwStr(pBody['name']).trim();
+    if (realName.isNotEmpty) accountName = realName;
+  }
   for (final entry in {
     'authToken': jsonEncode(cookies),
     'userId': userId,
@@ -1187,26 +1301,36 @@ Map<String, dynamic> pwBuildAssetVariants(Map asset) {
   final medium = pwStr(asset['mediumUrl']).isNotEmpty ? pwStr(asset['mediumUrl']) : preview;
   final large = pwStr(asset['largeUrl']).isNotEmpty ? pwStr(asset['largeUrl']) : medium;
   final original = pwStr(asset['originalUrl']).isNotEmpty ? pwStr(asset['originalUrl']) : large;
-  final mime = pwStr(asset['mimeType']).isNotEmpty ? pwStr(asset['mimeType']) : 'image/jpeg';
   final copy = pwMap(asset);
+  if (copy['thumbnailResource'] == null && preview.isNotEmpty) {
+    copy['thumbnailResource'] = pwMediaResource(
+      preview,
+      mimeType: pwMimeFromUrl(preview),
+    );
+  }
   copy['variants'] = [
     if (medium.isNotEmpty)
       {
         'id': 'medium',
         'quality': 'medium',
-        'resource': {'kind': 'http', 'locator': medium, 'headers': pwMediaHeaders(), 'mimeType': mime},
+        'resource': pwMediaResource(medium, mimeType: pwMimeFromUrl(medium)),
       },
     if (large.isNotEmpty)
       {
         'id': 'large',
         'quality': 'large',
-        'resource': {'kind': 'http', 'locator': large, 'headers': pwMediaHeaders(), 'mimeType': mime},
+        'resource': pwMediaResource(large, mimeType: pwMimeFromUrl(large)),
       },
     if (original.isNotEmpty)
       {
         'id': 'original',
         'quality': 'original',
-        'resource': {'kind': 'http', 'locator': original, 'headers': pwMediaHeaders(), 'mimeType': mime},
+        'resource': pwMediaResource(
+          original,
+          mimeType: pwStr(asset['mimeType']).isNotEmpty
+              ? pwStr(asset['mimeType'])
+              : pwMimeFromUrl(original),
+        ),
       },
   ];
   return copy;
@@ -1225,6 +1349,7 @@ Future<Map<String, dynamic>> pwGetWork(String id, Map session) async {
   });
   if (base == null) return pwError('content');
   final illustType = pwInt(body['illustType']) ?? 0;
+  final pageCount = pwInt(base['pageCount']) ?? 1;
   final pagesRes = await pwHttp(
     '/ajax/illust/$id/pages',
     session,
@@ -1234,36 +1359,47 @@ Future<Map<String, dynamic>> pwGetWork(String id, Map session) async {
     final pData = pwMap(pagesRes['data']);
     final rows = pwList(pData['body']);
     final assets = <Map<String, dynamic>>[];
+    final multi = rows.length > 1;
     for (var i = 0; i < rows.length && i < 200; i++) {
       final row = pwMap(rows[i]);
       final urls = pwMap(row['urls']);
-      final preview = pwPximgUrl(urls['thumb_mini'] ?? urls['small']);
-      final medium = pwPximgUrl(urls['regular'] ?? urls['small']) ?? preview;
-      final original = pwPximgUrl(urls['original']) ?? medium;
-      if (preview == null || original == null) continue;
+      final square = pwPximgUrl(urls['thumb_mini']);
+      final small = pwPximgUrl(urls['small']);
+      final regular = pwPximgUrl(urls['regular']);
+      final original = pwPximgUrl(urls['original']);
+      final preview = small ?? regular ?? square ?? original;
+      final medium = small ?? regular ?? preview;
+      final large = regular ?? original ?? medium;
+      final orig = original ?? large;
+      if (preview == null || orig == null) continue;
       assets.add(
-        pwBuildAssetVariants({
-          'id': '${id}_p$i',
-          'kind': illustType == 2 ? 'ugoira' : 'image',
-          'previewUrl': preview,
-          'squareMediumUrl': preview,
-          'mediumUrl': medium,
-          'largeUrl': medium,
-          'originalUrl': original,
-          if (pwInt(row['width']) != null) 'width': pwInt(row['width']),
-          if (pwInt(row['height']) != null) 'height': pwInt(row['height']),
-          'mimeType': original.toLowerCase().endsWith('.png')
-              ? 'image/png'
-              : 'image/jpeg',
-          'headers': pwMediaHeaders(),
-        }),
+        pwBuildAssetVariants(
+          pwAssetRecord(
+            id: multi ? '$id-$i' : id,
+            kind: illustType == 2 ? 'ugoira' : 'image',
+            preview: preview,
+            squareMedium: square ?? preview,
+            medium: medium,
+            large: large,
+            original: orig,
+            width: pwInt(row['width']) ?? pwInt(body['width']),
+            height: pwInt(row['height']) ?? pwInt(body['height']),
+            mimeType: pwMimeFromUrl(orig),
+          ),
+        ),
       );
     }
-    if (assets.isNotEmpty) base['assets'] = assets;
+    if (assets.isNotEmpty) {
+      base['assets'] = assets;
+      base['pageCount'] = assets.length;
+      base['mediaComplete'] = true;
+    }
   } else {
     base['assets'] = [
       for (final a in pwList(base['assets'])) pwBuildAssetVariants(pwMap(a)),
     ];
+    base['mediaComplete'] =
+        pwList(base['assets']).length >= pageCount && illustType != 2;
   }
   if (illustType == 2) {
     final ugoiraRes = await pwHttp(
@@ -1283,7 +1419,12 @@ Future<Map<String, dynamic>> pwGetWork(String id, Map session) async {
         frames.add({'file': file, 'delayMs': delay});
       }
       if (archive != null && frames.isNotEmpty) {
-        base['animation'] = {'archiveUrl': archive, 'frames': frames};
+        base['animation'] = {
+          'assetId': 'animation',
+          'archiveUrl': archive,
+          'resource': pwMediaResource(archive, mimeType: 'application/zip'),
+          'frames': frames,
+        };
       }
     }
   }
@@ -1329,32 +1470,22 @@ Future<Map<String, dynamic>> pwCreator(String rawId, Map session) async {
     if (pawooUrl != null) {'label': 'Pawoo', 'labelKey': 'pawooLabel', 'value': pawooUrl, 'url': pawooUrl},
   ];
   return {
-    'id': uid,
-    'name': name,
-    'displayName': name,
-    'bio': pwStr(body['comment']),
-    'description': pwStr(body['comment']),
-    'profileUrl': 'https://www.pixiv.net/users/$uid',
-    'sourceUrl': 'https://www.pixiv.net/users/$uid',
-    if (avatar != null) 'avatarUrl': avatar,
-    if (background != null) 'backgroundUrl': background,
+    ...pwCreatorRef(
+      uid: uid,
+      name: name,
+      avatar: avatar,
+      background: background,
+      bio: pwStr(body['comment']),
+      isFollowed: body['isFollowed'] == true,
+    ),
     if (totalIllusts != null) 'totalWorks': totalIllusts,
     if (totalManga != null) 'totalManga': totalManga,
     if (followingCount != null) 'totalFollowing': followingCount,
     'canonicalCreatorKey': 'pixiv:$uid',
-    'isFollowed': body['isFollowed'] == true,
-    'sourceAccounts': [
-      {
-        'id': uid,
-        'label': name,
-        'worksLookupKey': uid,
-        'url': 'https://www.pixiv.net/users/$uid',
-      },
-    ],
     'statistics': [
       {'key': 'totalWorks', 'label': '作品', 'labelKey': 'work', 'value': totalIllusts ?? '-'},
       {'key': 'totalManga', 'label': '漫画', 'labelKey': 'manga', 'value': totalManga ?? '-'},
-      {'key': 'totalFollowing', 'label': '关注', 'labelKey': 'followCreator', 'value': followingCount ?? '-'},
+      {'key': 'totalFollowing', 'label': '关注', 'labelKey': 'follow', 'value': followingCount ?? '-'},
     ],
     'profileFields': profileFields,
     'mediaActions': {
@@ -1403,16 +1534,14 @@ Map<String, dynamic> pwCreatorCard(Map user, List previewWorks) {
     user['profileImageUrl'] ?? user['imageBig'] ?? user['image'],
   );
   return {
-    'id': uid,
-    'name': name,
-    'displayName': name,
-    'bio': pwStr(user['userComment'] ?? user['comment']),
-    'description': pwStr(user['userComment'] ?? user['comment']),
-    'profileUrl': 'https://www.pixiv.net/users/$uid',
-    'sourceUrl': 'https://www.pixiv.net/users/$uid',
-    if (avatar != null) 'avatarUrl': avatar,
+    ...pwCreatorRef(
+      uid: uid,
+      name: name,
+      avatar: avatar,
+      bio: pwStr(user['userComment'] ?? user['comment']),
+      isFollowed: user['following'] == true || user['isFollowed'] == true,
+    ),
     'canonicalCreatorKey': 'pixiv:$uid',
-    'isFollowed': user['following'] == true || user['isFollowed'] == true,
     'previewWorks': previewWorks,
   };
 }
@@ -1424,6 +1553,9 @@ Map<String, dynamic> pwCommentJson(Map raw) {
   final stampUrl = pwDigits(stampId)
       ? 'https://s.pximg.net/common/images/stamp/generated-stamps/${stampId}_s.jpg'
       : pwPximgUrl(raw['stampLink']);
+  final parent = raw['parentComment'] is Map
+      ? pwCommentJson(pwMap(raw['parentComment']))
+      : null;
   return {
     'id': pwStr(raw['id']),
     'text': pwStr(raw['comment']),
@@ -1433,9 +1565,20 @@ Map<String, dynamic> pwCommentJson(Map raw) {
         'id': uid,
         'name': pwStr(raw['userName']).isEmpty ? uid : pwStr(raw['userName']),
         if (avatar != null) 'avatarUrl': avatar,
+        if (avatar != null)
+          'avatarResource': pwMediaResource(
+            avatar,
+            mimeType: pwMimeFromUrl(avatar),
+          ),
       },
     'hasReplies': raw['hasReplies'] == true,
     if (stampUrl != null) 'stampUrl': stampUrl,
+    if (stampUrl != null)
+      'stampResource': pwMediaResource(
+        stampUrl,
+        mimeType: pwMimeFromUrl(stampUrl),
+      ),
+    if (parent != null) 'parent': parent,
   };
 }
 
@@ -1444,6 +1587,7 @@ Map<String, dynamic> pwSeriesSummary(Map raw, String fallbackId) {
   final cover = pwPximgUrl(raw['coverImage'] ?? raw['url'] ?? raw['coverImageUrl']);
   final uid = pwStr(raw['userId']);
   final uname = pwStr(raw['userName']);
+  final avatar = pwPximgUrl(raw['profileImageUrl']);
   final count = pwInt(raw['total'] ?? raw['publishedContentCount'] ?? raw['seriesWorkCount']);
   return {
     'id': id,
@@ -1453,14 +1597,10 @@ Map<String, dynamic> pwSeriesSummary(Map raw, String fallbackId) {
     if (pwStr(raw['updateDate'] ?? raw['lastPublishedContentDatetime']).isNotEmpty)
       'updatedAt': pwStr(raw['updateDate'] ?? raw['lastPublishedContentDatetime']),
     if (pwDigits(uid))
-      'creator': {
-        'id': uid,
-        'name': uname.isEmpty ? uid : uname,
-        'profileUrl': 'https://www.pixiv.net/users/$uid',
-      },
+      'creator': pwCreatorRef(uid: uid, name: uname, avatar: avatar),
     if (cover != null) 'coverUrl': cover,
     if (cover != null)
-      'coverResource': {'kind': 'http', 'locator': cover, 'headers': pwMediaHeaders()},
+      'coverResource': pwMediaResource(cover, mimeType: pwMimeFromUrl(cover)),
     if (raw['isWatched'] != null) 'isWatched': raw['isWatched'] == true,
     if (pwDigits(raw['latestContentId'])) 'latestWorkId': pwStr(raw['latestContentId']),
   };
@@ -1518,7 +1658,10 @@ Future<dynamic> sourcePlugin(Map request) async {
   if (op == 'describe') {
     if (request['validateOnly'] == true) return pwDescribe(false);
     final session = await pwSession();
-    return pwDescribe(session['premium'] == true);
+    return pwDescribe(
+      session['premium'] == true,
+      loggedIn: session['loggedIn'] == true,
+    );
   }
 
   final p = pwMap(request['parameters']);
@@ -1552,9 +1695,9 @@ Future<dynamic> sourcePlugin(Map request) async {
       'kind': 'webview',
       'url': 'https://accounts.pixiv.net/login?return_to=https%3A%2F%2Fwww.pixiv.net%2F',
       'captureCookies': true,
+      'autoComplete': true,
       'cookieDomain': 'https://www.pixiv.net',
       'requiredCookies': ['PHPSESSID'],
-      'allowedNavigationHosts': ['accounts.pixiv.net', 'www.pixiv.net'],
       'label': '登录 Pixiv 网页版',
       'labelKey': 'signInTitle',
     };
@@ -1569,6 +1712,30 @@ Future<dynamic> sourcePlugin(Map request) async {
 
   final session = await pwSession();
   final premium = session['premium'] == true;
+
+  if (op == 'accountInfo') {
+    if (session['loggedIn'] != true) return pwError('auth');
+    final uid = pwStr(session['userId']);
+    if (!pwDigits(uid)) return pwError('auth');
+    final res = await pwHttp('/ajax/user/$uid', session, query: {'lang': 'zh'});
+    if (res['_error'] != null) return res;
+    final body = pwMap(pwMap(res['data'])['body']);
+    final name = pwStr(body['name']).isNotEmpty
+        ? pwStr(body['name'])
+        : (pwStr(session['accountName']).isNotEmpty ? pwStr(session['accountName']) : uid);
+    final avatar = pwPximgUrl(body['imageBig'] ?? body['image']);
+    return {
+      'id': uid,
+      'name': name,
+      'displayName': name,
+      if (avatar != null) 'avatarUrl': avatar,
+      if (avatar != null)
+        'avatarResource': pwMediaResource(
+          avatar,
+          mimeType: pwMimeFromUrl(avatar),
+        ),
+    };
+  }
 
   if (op == 'browse') {
     final entry = pwStr(p['entry']).isEmpty ? 'ranking' : pwStr(p['entry']);
@@ -1594,12 +1761,20 @@ Future<dynamic> sourcePlugin(Map request) async {
       if (dateCompact.isNotEmpty && !RegExp(r'^[0-9]{8}$').hasMatch(dateCompact)) {
         return pwError('query');
       }
+      final supportsIllustContent = const [
+        'daily',
+        'weekly',
+        'monthly',
+        'rookie',
+        'daily_r18',
+        'weekly_r18',
+      ].contains(mode);
       final res = await pwHttp(
         '/ranking.php',
         session,
         query: {
           'mode': mode,
-          'content': 'illust',
+          if (supportsIllustContent) 'content': 'illust',
           'format': 'json',
           'p': '$page',
           if (dateCompact.isNotEmpty) 'date': dateCompact,
@@ -1638,9 +1813,28 @@ Future<dynamic> sourcePlugin(Map request) async {
         final rawList = thumbs['illust'] is Map
             ? pwMap(thumbs['illust']).values.toList()
             : pwList(thumbs['illust']);
+        final byId = <String, dynamic>{};
+        for (final raw in rawList) {
+          final rid = pwStr(pwMap(raw)['id'] ?? pwMap(raw)['illustId']);
+          if (rid.isNotEmpty) byId[rid] = raw;
+        }
+        final orderedIds = pwList(
+          pwMap(pwMap(body['page'])['recommend'])['ids'],
+        ).map((e) => '$e').toList();
         final translations = pwMap(body['tagTranslation']);
         final items = <Map<String, dynamic>>[];
+        final seen = <String>{};
+        for (final rid in orderedIds) {
+          final raw = byId[rid];
+          if (raw == null || !seen.add(rid)) continue;
+          final w = pwWorkFromAjaxSummary(raw, translations);
+          if (w != null && pwAllowedByConfig(w, config, isSearch: false)) {
+            items.add(w);
+          }
+        }
         for (final raw in rawList) {
+          final rid = pwStr(pwMap(raw)['id'] ?? pwMap(raw)['illustId']);
+          if (rid.isNotEmpty && !seen.add(rid)) continue;
           final w = pwWorkFromAjaxSummary(raw, translations);
           if (w != null && pwAllowedByConfig(w, config, isSearch: false)) {
             items.add(w);
@@ -1681,8 +1875,25 @@ Future<dynamic> sourcePlugin(Map request) async {
       if (res['_error'] != null) return res;
       final body = pwMap(pwMap(res['data'])['body']);
       final rawList = pwList(pwMap(body['thumbnails'])['illust']);
-      final items = <Map<String, dynamic>>[];
+      final byId = <String, dynamic>{};
       for (final raw in rawList) {
+        final rid = pwStr(pwMap(raw)['id'] ?? pwMap(raw)['illustId']);
+        if (rid.isNotEmpty) byId[rid] = raw;
+      }
+      final orderedIds = pwList(pwMap(body['page'])['ids']).map((e) => '$e').toList();
+      final items = <Map<String, dynamic>>[];
+      final seen = <String>{};
+      for (final rid in orderedIds) {
+        final raw = byId[rid];
+        if (raw == null || !seen.add(rid)) continue;
+        final w = pwWorkFromAjaxSummary(raw);
+        if (w != null && pwAllowedByConfig(w, config, isSearch: false)) {
+          items.add(w);
+        }
+      }
+      for (final raw in rawList) {
+        final rid = pwStr(pwMap(raw)['id'] ?? pwMap(raw)['illustId']);
+        if (rid.isNotEmpty && !seen.add(rid)) continue;
         final w = pwWorkFromAjaxSummary(raw);
         if (w != null && pwAllowedByConfig(w, config, isSearch: false)) {
           items.add(w);
@@ -1738,12 +1949,19 @@ Future<dynamic> sourcePlugin(Map request) async {
 
     // Creator search.
     if (resultType == 'creators') {
+      if (session['loggedIn'] != true) return pwError('auth');
       final page = pwInt(pwMap(p['cursor'])['page']) ?? 1;
       if (page < 1 || page > 100) return pwError('query');
       final res = await pwHttp(
         '/ajax/search/users',
         session,
-        query: {'nick': queryText, 'p': '$page', 'lang': 'zh'},
+        query: {
+          'nick': queryText,
+          's_mode': 's_usr',
+          'i': '0',
+          'p': '$page',
+          'lang': 'zh',
+        },
       );
       if (res['_error'] != null) return res;
       final body = pwMap(pwMap(res['data'])['body']);
@@ -1897,11 +2115,23 @@ Future<dynamic> sourcePlugin(Map request) async {
   }
 
   if (op == 'trendingTags') {
+    if (session['loggedIn'] != true) return pwError('auth');
     final res = await pwHttp('/ajax/top/illust', session, query: {'mode': 'all', 'lang': 'zh'});
     if (res['_error'] != null) return res;
     final body = pwMap(pwMap(res['data'])['body']);
     final translations = pwMap(body['tagTranslation']);
-    final thumbs = pwMap(pwMap(body['thumbnails'])['illust']);
+    final rawIllusts = pwMap(body['thumbnails'])['illust'];
+    final thumbs = <String, dynamic>{};
+    if (rawIllusts is Map) {
+      for (final e in rawIllusts.entries) {
+        thumbs['${e.key}'] = e.value;
+      }
+    } else if (rawIllusts is List) {
+      for (final raw in rawIllusts) {
+        final rid = pwStr(pwMap(raw)['id'] ?? pwMap(raw)['illustId']);
+        if (rid.isNotEmpty) thumbs[rid] = raw;
+      }
+    }
     final rawTags = pwList(pwMap(body['page'])['tags']);
     final tags = <Map<String, dynamic>>[];
     for (final row in rawTags) {
@@ -1926,7 +2156,7 @@ Future<dynamic> sourcePlugin(Map request) async {
 
   if (op == 'resolveMedia') {
     final workId = pwStr(p['workId']);
-    final assetId = pwStr(p['assetId']);
+    final assetId = pwStr(p['assetId'] ?? p['id']);
     if (['creator-avatar', 'creator-background'].contains(assetId)) {
       final creatorId = workId.replaceFirst(RegExp(r'^creator-(avatar|background)-'), '');
       if (!pwDigits(creatorId)) {
@@ -1945,36 +2175,72 @@ Future<dynamic> sourcePlugin(Map request) async {
         'kind': 'http',
         'locator': verified,
         'headers': pwMediaHeaders(),
-        'mimeType': 'image/jpeg',
+        'mimeType': pwMimeFromUrl(verified),
       };
     }
     final quality = pwStr(p['quality']);
     final work = await pwGetWork(workId, session);
     if (work['_error'] != null) return work;
+    if (assetId == 'animation' ||
+        assetId == '$workId-ugoira' ||
+        quality == 'animation') {
+      final anim = pwMap(work['animation']);
+      final archive = pwPximgUrl(anim['archiveUrl']);
+      if (archive == null) return pwError('not_found');
+      return {
+        'kind': 'http',
+        'quality': 'animation',
+        'locator': archive,
+        'mimeType': 'application/zip',
+        'headers': pwMediaHeaders(),
+      };
+    }
     final assets = pwList(work['assets']);
     Map<String, dynamic>? selected;
-    for (final a in assets) {
-      if (pwMap(a)['id'] == assetId) {
-        selected = pwMap(a);
+    for (var i = 0; i < assets.length; i++) {
+      final m = pwMap(assets[i]);
+      final cid = pwStr(m['id']);
+      if (cid == assetId ||
+          assetId == '$workId-$i' ||
+          assetId == '${workId}_p$i' ||
+          (assets.length == 1 && assetId == workId)) {
+        selected = m;
         break;
       }
     }
     selected ??= assets.isNotEmpty ? pwMap(assets.first) : null;
     if (selected == null) return pwError('not_found');
-    final locator = quality == 'original'
-        ? pwStr(selected['originalUrl'] ?? selected['mediumUrl'])
-        : (quality == 'thumbnail' || quality == 'small'
-            ? pwStr(selected['previewUrl'])
-            : pwStr(selected['mediumUrl'] ?? selected['previewUrl']));
+    String locator;
+    String actualQuality;
+    if (quality == 'original') {
+      if (pwStr(selected['originalUrl']).isNotEmpty) {
+        locator = pwStr(selected['originalUrl']);
+        actualQuality = 'original';
+      } else {
+        locator = pwStr(selected['largeUrl'] ?? selected['mediumUrl'] ?? selected['previewUrl']);
+        actualQuality = 'large';
+      }
+    } else if (quality == 'large') {
+      locator = pwStr(selected['largeUrl'] ?? selected['mediumUrl'] ?? selected['previewUrl']);
+      actualQuality = 'large';
+    } else if (quality == 'thumbnail' || quality == 'small') {
+      locator = pwStr(selected['previewUrl'] ?? selected['mediumUrl']);
+      actualQuality = quality;
+    } else {
+      locator = pwStr(selected['mediumUrl'] ?? selected['previewUrl']);
+      actualQuality = 'medium';
+    }
     final verified = pwPximgUrl(locator);
     if (verified == null) return pwError('content');
     return {
       'kind': 'http',
-      'quality': quality.isEmpty ? 'medium' : quality,
+      'quality': actualQuality,
       'locator': verified,
-      'mimeType': pwStr(selected['mimeType']).isEmpty
-          ? 'image/jpeg'
-          : pwStr(selected['mimeType']),
+      'mimeType': actualQuality == 'original'
+          ? (pwStr(selected['mimeType']).isNotEmpty
+              ? pwStr(selected['mimeType'])
+              : pwMimeFromUrl(verified))
+          : pwMimeFromUrl(verified),
       'headers': pwMediaHeaders(),
     };
   }
@@ -1987,7 +2253,7 @@ Future<dynamic> sourcePlugin(Map request) async {
     if (uid == null) return {'creator': null};
     final creator = await pwCreator(uid, session);
     if (creator['_error'] != null) return creator;
-    return creator;
+    return {'creator': creator};
   }
 
   if (op == 'creatorWorks') {
@@ -2290,7 +2556,7 @@ Future<dynamic> sourcePlugin(Map request) async {
     final body = pwMap(pwMap(res['data'])['body']);
     final rows = pwList(body['comments']);
     return {
-      'items': [for (final r in rows) pwCommentJson(pwMap(r))],
+      'comments': [for (final r in rows) pwCommentJson(pwMap(r))],
       'cursor': body['hasNext'] == true ? {'page': page + 1} : null,
     };
   }
@@ -2309,7 +2575,7 @@ Future<dynamic> sourcePlugin(Map request) async {
     final body = pwMap(pwMap(res['data'])['body']);
     final rows = pwList(body['comments']);
     return {
-      'items': [for (final r in rows) pwCommentJson(pwMap(r))],
+      'comments': [for (final r in rows) pwCommentJson(pwMap(r))],
       'cursor': body['hasNext'] == true ? {'page': page + 1} : null,
     };
   }

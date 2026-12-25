@@ -41,6 +41,7 @@ Future<Map<String, dynamic>> pwArticles(Map p) async {
             {'key': 'title', 'selector': 'h2.arc__title a, .arc__title'},
             {'key': 'href', 'selector': 'a.arc__title-link, h2.arc__title a, a', 'attribute': 'href'},
             {'key': 'cover', 'selector': 'img', 'attribute': 'src'},
+            {'key': 'thumbStyle', 'selector': '._thumbnail', 'attribute': 'style'},
             {'key': 'date', 'selector': 'time', 'attribute': 'datetime'},
           ],
         },
@@ -62,7 +63,14 @@ Future<Map<String, dynamic>> pwArticles(Map p) async {
     }
     final id = RegExp(r'/a/([0-9]+)').firstMatch(uri.path)?.group(1) ?? '';
     if (id.isEmpty || !seen.add(id)) continue;
-    final cover = pwPximgUrl(m['cover']);
+    var rawCover = pwStr(m['cover']).trim();
+    if (rawCover.isEmpty) {
+      final bgMatch = RegExp(
+        r'''url\(\s*['"]?(https://[^)"'\s]+)['"]?\s*\)''',
+      ).firstMatch(pwStr(m['thumbStyle']));
+      if (bgMatch != null) rawCover = bgMatch.group(1) ?? '';
+    }
+    final cover = pwPximgUrl(rawCover);
     records.add({
       'id': id,
       'kind': 'article',
@@ -73,7 +81,8 @@ Future<Map<String, dynamic>> pwArticles(Map p) async {
         'coverResource': {
           'kind': 'http',
           'locator': cover,
-          'headers': {'Referer': 'https://www.pixivision.net/'},
+          'headers': pwMediaHeaders(),
+          'mimeType': 'image/jpeg',
         },
       'browseOperation': 'article',
       'parameters': {'url': uri.toString()},
@@ -186,27 +195,38 @@ Future<Map<String, dynamic>> pwArticle(Map p) async {
     items.add({
       'id': id,
       'title': m['title'],
+      'type': 'illust',
+      'mediaComplete': false,
       'pageUrl': 'https://www.pixiv.net/artworks/$id',
       'creator': {
         if (authorId != null) 'id': authorId,
         'name': m['author'],
+        'displayName': m['author'],
+        if (authorId != null) 'lookupKey': authorId,
+        if (authorId != null) 'canonicalKey': 'pixiv:$authorId',
+        if (authorId != null)
+          'identity': {'namespace': 'pixiv', 'id': authorId, 'verified': true},
         if (avatar != null) 'avatarUrl': avatar,
         if (avatar != null)
           'avatarResource': {
             'kind': 'http',
             'locator': avatar,
-            'headers': {'Referer': 'https://www.pixiv.net/'},
+            'headers': pwMediaHeaders(),
           },
       },
       'assets': [
         if (image != null)
           {
-            'id': '${id}_p0',
+            'id': id,
+            'kind': 'image',
+            'previewUrl': image,
             'thumbnailUrl': image,
+            'mimeType': 'image/jpeg',
             'thumbnailResource': {
               'kind': 'http',
               'locator': image,
-              'headers': {'Referer': 'https://www.pixiv.net/'},
+              'headers': pwMediaHeaders(),
+              'mimeType': 'image/jpeg',
             },
           },
       ],
@@ -226,7 +246,13 @@ Future<Map<String, dynamic>> pwArticle(Map p) async {
           .where((v) => v.isNotEmpty)
           .join('\n\n'),
       if (cover != null) 'coverUrl': cover,
-      if (cover != null) 'coverResource': {'kind': 'http', 'locator': cover},
+      if (cover != null)
+        'coverResource': {
+          'kind': 'http',
+          'locator': cover,
+          'headers': pwMediaHeaders(),
+          'mimeType': 'image/jpeg',
+        },
     },
     'items': items,
     if (items.isEmpty) 'warning': pluginTextFallback('articleNoIllusts'),
