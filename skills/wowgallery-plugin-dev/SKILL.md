@@ -24,9 +24,15 @@ Build cross-platform WowGallery plugins running inside QuickJS (Android, 32 MiB 
    ```
 
 3. **Author `manifest.json` & `index.js`**:
+   - Set `"runtime": "js-0.1"` in `manifest.json` and bundle with `index.js` (the host `SourcePackage.decode` & `PluginRuntime` natively decode and dispatch `js-0.1` alongside legacy `d4rt`).
    - Standard ECMAScript only (never use `fetch`, `window`, `document`, `Buffer`, `fs`, `process`).
-   - Declare exact `https://` origins in `permissions.network.origins`.
+   - Declare exact `https://` origins in `permissions.network.origins` (or `domains`).
    - Keep declarative surfaces strictly 2D using whitelisted nodes and semantic tones (`default | accent | muted | danger`), `maxNodes <= 500`, `maxDepth <= 8`.
+   - Follow Host Unified Template conventions:
+     - Top bar uses the unified search bar across Library, Creators, Downloads, Host Settings, and Source Settings (Source Settings supports inline filtering without jumping pages).
+     - Settings groups are separated cleanly (`account`, `search`, `connection`, `content`/`download`/`plugin`, `display`/`reader`/`sharing`/`video`).
+     - Compact 2–4 option remote single-select filters (`type: "select"`) are auto-promoted into the `SourceBrowser` inline quick-filter pill rail; use `placement: "sheet"` only when a filter must stay inside the secondary filter sheet.
+     - Source switching lives in the edge-docking Floating Source Orb (never draw a custom top-bar source switcher); image search uses embedded host engines only.
    - Read `references/api-cheatsheet.md` and `references/surface-ui-catalog.md` for exact field tables.
 
 4. **Validate, Smoke Test & Pack**:
