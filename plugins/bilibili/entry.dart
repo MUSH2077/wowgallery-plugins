@@ -191,6 +191,7 @@ Map biliDescription() => {
       'searchBarStyle': 'pill',
       'browseTabsStyle': 'swipeableTabs',
     },
+    'workDetail': {'preset': 'standard'},
     'actionPolicy': {
       'primaryOrder': [
         'interaction:like',
@@ -242,10 +243,10 @@ Map biliDescription() => {
     'fields': [{'key': 'groupIds', 'type': 'multiselect', 'label': '关注分组', 'labelKey': 'followingGroups'}],
   }],
   'entries': [
-    {'id': 'recommendations', 'label': '推荐', 'labelKey': 'recommendations'},
-    {'id': 'popular', 'label': '热门', 'labelKey': 'popular'},
-    {'id': 'partition', 'label': '分区', 'labelKey': 'partition'},
-    {'id': 'bangumi', 'label': '番剧', 'labelKey': 'bangumi'},
+    {'id': 'recommendations', 'label': '推荐', 'labelKey': 'recommendations', 'layoutPreset': 'editorial_masonry', 'layoutConfig': {'columns': 2, 'showDurationBadge': true}},
+    {'id': 'popular', 'label': '热门', 'labelKey': 'popular', 'layoutPreset': 'editorial_masonry', 'layoutConfig': {'columns': 2, 'showDurationBadge': true}},
+    {'id': 'partition', 'label': '分区', 'labelKey': 'partition', 'layoutPreset': 'editorial_masonry', 'layoutConfig': {'columns': 2, 'showDurationBadge': true}},
+    {'id': 'bangumi', 'label': '番剧', 'labelKey': 'bangumi', 'layoutPreset': 'editorial_masonry', 'layoutConfig': {'columns': 2, 'showDurationBadge': true}},
     {'id': 'own', 'label': '我的图文', 'labelKey': 'own', 'template': 'post', 'layoutPreset': 'feed_post'},
     {
       'id': 'videoFavorites',

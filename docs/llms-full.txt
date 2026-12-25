@@ -10,6 +10,12 @@ Rules: Standard ECMAScript only (NO window, document, fetch, XMLHttpRequest, Buf
 - Every data-source plugin MUST implement Layer 1 (`search`, `detail`, and `read` or `resolve`).
 - Plugins MAY declare up to 12 independent 2D surfaces under `manifest.capabilities.surfaces` and implement `renderSurface()` + `onAction()`.
 - Surfaces NEVER return HTML or raw styles; they return validated JSON ViewSpecs using semantic tones (`default | accent | muted | danger`), rendered natively by the Flutter host `SurfaceRenderer` (maxNodes <= 500, maxDepth <= 8).
+- Dual-track packaging: `.wgp` archives with `manifest.json` (`"runtime": "js-0.1"`) + `index.js` are natively decoded by `SourcePackage.decode` and dispatched by `PluginRuntime` through `JsPluginEngine` (QuickJS on Android / JSC on iOS).
+- Host unified templates:
+  - Top bar renders the unified search bar across Library, Creators, Downloads, Host Settings, Source Settings (inline filter, no page jump), and Gallery History/Blocking.
+  - Settings groups are cleanly separated into `account`, `search`, `connection`, `content`/`download`/`plugin`, and `display`/`reader`/`sharing`/`video`.
+  - Compact 2–4 option remote `select` filters are auto-promoted into the `SourceBrowser` inline quick-filter pill rail (use `placement: "sheet"` to opt out).
+  - Source switching uses the global edge-docking Floating Source Orb; image search uses embedded engines only.
 
 ---
 

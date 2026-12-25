@@ -16,3 +16,9 @@
 - `open_web_auth` (`url: https://...`, `cookieOrigins?`) -> isolated host WebView login + auto surface reload
 - `toast` (`message`, `tone?`)
 - `confirm` (`title`, `message`, `onConfirm`)
+
+## Host Unified Template Conventions
+- **Top Search & Chrome**: Host pages (Library, Creators, Downloads, Host Settings, Source Settings, Gallery History/Blocking) render the unified pill search bar directly in the top bar; source switching is handled globally by the edge-docking Floating Source Orb.
+- **Inline Quick Filters**: In `SourceBrowser`, compact 2–4 option remote `select` filters are automatically promoted into the inline pill rail below the top bar (set `placement: "sheet"` to keep a filter inside the secondary sheet).
+- **Settings Grouping**: `SourceSettings` filters fields/entries inline from the top bar and groups declared settings cleanly into `account`, `search`, `connection`, `content`/`download`/`plugin`, and `display`/`reader`/`sharing`/`video`.
+- **Image Search**: Embedded image-search plugins only (`category: "image_search"` with structured results); never emit external web-link redirects.

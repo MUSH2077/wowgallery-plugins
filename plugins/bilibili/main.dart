@@ -5371,6 +5371,7 @@ Map biliDescription() => <String, dynamic>{
       'searchBarStyle': 'pill',
       'browseTabsStyle': 'swipeableTabs',
     },
+    'workDetail': <String, dynamic>{'preset': 'standard'},
     'actionPolicy': <String, dynamic>{
       'primaryOrder': [
         'interaction:like',
@@ -5422,10 +5423,10 @@ Map biliDescription() => <String, dynamic>{
     'fields': [<String, dynamic>{'key': 'groupIds', 'type': 'multiselect', 'label': '关注分组', 'labelKey': 'followingGroups'}],
   }],
   'entries': [
-    <String, dynamic>{'id': 'recommendations', 'label': '推荐', 'labelKey': 'recommendations'},
-    <String, dynamic>{'id': 'popular', 'label': '热门', 'labelKey': 'popular'},
-    <String, dynamic>{'id': 'partition', 'label': '分区', 'labelKey': 'partition'},
-    <String, dynamic>{'id': 'bangumi', 'label': '番剧', 'labelKey': 'bangumi'},
+    <String, dynamic>{'id': 'recommendations', 'label': '推荐', 'labelKey': 'recommendations', 'layoutPreset': 'editorial_masonry', 'layoutConfig': <String, dynamic>{'columns': 2, 'showDurationBadge': true}},
+    <String, dynamic>{'id': 'popular', 'label': '热门', 'labelKey': 'popular', 'layoutPreset': 'editorial_masonry', 'layoutConfig': <String, dynamic>{'columns': 2, 'showDurationBadge': true}},
+    <String, dynamic>{'id': 'partition', 'label': '分区', 'labelKey': 'partition', 'layoutPreset': 'editorial_masonry', 'layoutConfig': <String, dynamic>{'columns': 2, 'showDurationBadge': true}},
+    <String, dynamic>{'id': 'bangumi', 'label': '番剧', 'labelKey': 'bangumi', 'layoutPreset': 'editorial_masonry', 'layoutConfig': <String, dynamic>{'columns': 2, 'showDurationBadge': true}},
     <String, dynamic>{'id': 'own', 'label': '我的图文', 'labelKey': 'own', 'template': 'post', 'layoutPreset': 'feed_post'},
     <String, dynamic>{
       'id': 'videoFavorites',

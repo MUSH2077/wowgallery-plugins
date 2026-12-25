@@ -131,13 +131,13 @@ Map<String, dynamic> dbReadDescription() {
     ],
   };
   description['entries'] = [
-    {'id': 'home', 'label': '最新作品', 'labelKey':'rLatestWorks1387', 'layoutPreset': 'editorial_masonry'},
-    {'id': 'ranking', 'label': '当前热门', 'labelKey':'rTrendingNow852', 'layoutPreset': 'editorial_masonry'},
-    {'id': 'popular', 'label': '历史热门', 'labelKey':'rHistoricallyPopular986', 'layoutPreset': 'editorial_masonry'},
-    {'id': 'viewed', 'label': '浏览量榜单', 'labelKey':'rViewCountRanking995', 'layoutPreset': 'editorial_masonry'},
+    {'id': 'home', 'label': '最新作品', 'labelKey':'rLatestWorks1387', 'layoutPreset': 'editorial_masonry', 'layoutConfig': {'columns': 2}},
+    {'id': 'ranking', 'label': '当前热门', 'labelKey':'rTrendingNow852', 'layoutPreset': 'editorial_masonry', 'layoutConfig': {'columns': 2}},
+    {'id': 'popular', 'label': '历史热门', 'labelKey':'rHistoricallyPopular986', 'layoutPreset': 'editorial_masonry', 'layoutConfig': {'columns': 2}},
+    {'id': 'viewed', 'label': '浏览量榜单', 'labelKey':'rViewCountRanking995', 'layoutPreset': 'editorial_masonry', 'layoutConfig': {'columns': 2}},
     {'id': 'tags', 'label': '热门搜索标签', 'labelKey':'rPopularSearchTags1110'},
     {'id': 'pools', 'label': '图池', 'labelKey':'rPools1204'},
-    {'id': 'favorites', 'label': '我的收藏', 'labelKey':'rMyFavorites1255', 'layoutPreset': 'editorial_masonry'},
+    {'id': 'favorites', 'label': '我的收藏', 'labelKey':'rMyFavorites1255', 'layoutPreset': 'editorial_masonry', 'layoutConfig': {'columns': 2}},
   ];
   description['navigation'] = {
     'startDestination': 'home',
@@ -348,7 +348,9 @@ Map<String, dynamic> dbReadDescription() {
       'headerStyle': 'compact',
       'floatingNav': false,
       'searchBarStyle': 'pill',
+      'browseTabsStyle': 'swipeableTabs',
     },
+    'workDetail': {'preset': 'standard'},
     'actionPolicy': {
       'primaryOrder': [
         'interaction:favorite',

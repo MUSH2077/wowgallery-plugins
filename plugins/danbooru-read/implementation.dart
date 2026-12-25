@@ -84,8 +84,26 @@ Future<dynamic> sourcePlugin(Map request) async {
         'resolveMedia',
       ],
       'entries': [
-        {'id': 'home', 'label': 'General · 18+', 'labelKey': 'home'},
+        {
+          'id': 'home',
+          'label': 'General · 18+',
+          'labelKey': 'home',
+          'layoutPreset': 'editorial_masonry',
+          'layoutConfig': {'columns': 2},
+        },
       ],
+      'presentation': {
+        'chrome': {
+          'headerStyle': 'compact',
+          'floatingNav': true,
+          'searchBarStyle': 'pill',
+          'browseTabsStyle': 'swipeableTabs',
+        },
+        'workDetail': {'preset': 'standard'},
+        'actionPolicy': {
+          'primaryOrder': ['host-star', 'download', 'share', 'host-import'],
+        },
+      },
       'browseSpecs': [
         for (final action in ['browse', 'search', 'creatorWorks'])
           {'operation': action, 'emptyPageLimit': 3},
