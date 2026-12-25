@@ -20,11 +20,22 @@ $pin = @{
 }[$Role]
 $catalog = @(Get-Content -Raw -LiteralPath "$Source/catalog.json" | ConvertFrom-Json)
 $baseIds = @('device','webdav','smb')
+$allowedPublicSecrets = @{
+  pixiv = @('8e79dad805f0f2b7028b30c327eab20daa9049883a81bd9ae2f3df3964fb0e3a')
+}
 foreach ($id in $catalog) {
   if ($id -cnotmatch '^[a-z][a-z0-9_.-]{0,63}$' -or $id -in $baseIds) {throw 'Invalid plugin ID'}
   $manifest=Get-Content -LiteralPath "$Source/$id/manifest.json" -Raw | ConvertFrom-Json
   if ($manifest.publisher -cne "wowgallery.$Role" -or $manifest.id -cne $id) {throw "Wrong publisher or ID for $id"}
-  if ((Get-Content -Raw -LiteralPath "$Source/$id/main.dart") -match "['""]client_secret['""]\s*:\s*['""][a-zA-Z0-9_-]{8,}") {throw "Embedded OAuth secret in $id"}
+  $sourceText = Get-Content -Raw -LiteralPath "$Source/$id/main.dart"
+  $allowed = @($allowedPublicSecrets[$id])
+  foreach ($m in [regex]::Matches($sourceText, "['""]client_secret['""]\s*:\s*['""]([a-zA-Z0-9_-]{8,})['""]")) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+      $digest = -join ($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($m.Groups[1].Value)) | ForEach-Object { $_.ToString('x2') })
+    } finally { $sha.Dispose() }
+    if ($digest -notin $allowed) { throw "Embedded OAuth secret in $id" }
+  }
 }
 $options=@("--packages=$Packages","$PSScriptRoot/../release_source_plugins.dart",'--root',$Source,'--out',$Output,'--key-stdin','--publisher-sha256',$pin)
 $action=if ($MigrationFrom) { 'migrate-sites' } else { 'sign-sites' }

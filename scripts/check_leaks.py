@@ -111,6 +111,17 @@ HARDCODED_SECRET_ASSIGN_RE = re.compile(
     r"""\s*(?:[:=])\s*['"]([A-Za-z0-9_\-+/=.]{16,})['"]"""
 )
 
+# Public third-party protocol constants (not private WowGallery secrets),
+# strictly allowlisted by file path and exact SHA-256 digest.
+PUBLIC_PROTOCOL_SECRET_ALLOWLIST: dict[str, set[str]] = {
+    "plugins/pixiv/entry.dart": {
+        "8e79dad805f0f2b7028b30c327eab20daa9049883a81bd9ae2f3df3964fb0e3a",
+    },
+    "plugins/pixiv/main.dart": {
+        "8e79dad805f0f2b7028b30c327eab20daa9049883a81bd9ae2f3df3964fb0e3a",
+    },
+}
+
 PLACEHOLDER_SUBSTRINGS = (
     "example",
     "placeholder",
@@ -304,7 +315,8 @@ def scan_bytes(rel_path: str, data: bytes, local_markers: dict[str, set[str]]) -
 
         for match in HARDCODED_SECRET_ASSIGN_RE.finditer(line):
             value = match.group(1)
-            if not _is_placeholder_literal(value):
+            allowed_digests = PUBLIC_PROTOCOL_SECRET_ALLOWLIST.get(norm, set())
+            if not _is_placeholder_literal(value) and _sha256_hex(value) not in allowed_digests:
                 findings.append(
                     Finding(
                         norm,
@@ -323,10 +335,13 @@ def scan_bytes(rel_path: str, data: bytes, local_markers: dict[str, set[str]]) -
                     )
 
         if token_hash_rules:
+            allowed_digests = PUBLIC_PROTOCOL_SECRET_ALLOWLIST.get(norm, set())
             seen_categories: set[str] = set()
             for token_match in TOKEN_RE.finditer(line):
                 tok = token_match.group(0)
                 exact_h = _sha256_hex(tok)
+                if exact_h in allowed_digests:
+                    continue
                 lower_h = _sha256_hex(tok.lower())
                 for cat, digests in token_hash_rules:
                     if cat in seen_categories:

@@ -1,13 +1,11 @@
-# Pixiv 1.6.0 · 源码来源与零硬编码密钥说明
+# Pixiv 1.6.1 · 源码来源与内置 WebView PKCE 登录说明
 
-`pixiv` 基于 WowGallery 原生 `PixivRemoteAdapter`（`app-api.pixiv.net`）迁移至公开插件仓，并完成**零硬编码第三方 OAuth 密钥改造**与 **SDK 1.24.0 `mediaMirrors` 自定义图片镜像槽位接入**，在官方目录 G7 中正式取代临时过渡的 `pixiv-web`。
+`pixiv` 基于 WowGallery 原生 `PixivRemoteAdapter`（`app-api.pixiv.net`）迁移至公开插件仓，并接入 **SDK 1.24.0 `mediaMirrors` 自定义图片镜像槽位**；在 `1.6.1` 中恢复与 PixEz / 历史私有版一致的**一键内置 WebView PKCE 登录**体验。
 
-## 安全与合规边界
+## 认证与安全边界
 
-- **100% 零硬编码客户端密钥**：插件源码与构建产物中**完全不包含**任何硬编码的 OAuth `client_id`、`client_secret` 或 `X-Client-Hash` 盐值；均通过宿主加密存储（`secret: true` 设置项或登录表单 `OAuth 配置 JSON` 一键导入）由用户本地自行提供。
-- **双模式认证流程**：
-  - **PKCE 网页登录**：读取用户加密存储中的 OAuth 客户端参数后，走标准 PKCE（`S256`）WebView 授权回调（`pixiv://account?code=...`），将 `accessToken` / `refreshToken` / `expiresAt` 原子写入宿主加密存储。
-  - **配置 OAuth 参数 / Token**：支持粘贴 JSON（`{"client_id":...,"client_secret":...,"hash_secret":...,"refresh_token":...}`）或逐项填写；若附带 `refresh_token`，立即完成换票登录。
+- **内置 WebView 登录优先**：遵循 WowGallery 站点插件登录基线（有账号体系的站点插件，其主要登录方式中必须包含开箱即用的内置 WebView 登录）。点击「登录 Pixiv」即直接拉起宿主内置 `SourceLogin` WebView 完成 PKCE（`S256`）授权，并在 WebView 内拦截 `pixiv://account?code=...` 回调换取 `accessToken` 与 `refreshToken`，原子写入宿主加密存储；同时保留账号设置中的 `Refresh Token（高级恢复）` 供高级用户恢复会话。
+- **公开协议常量窄白名单**：换票接口使用 Pixiv Android 公开 PKCE 客户端协议参数（与 PixEz-Flutter、PixivPy、gallery-dl 等开源客户端一致，非 WowGallery 私有密钥）；`catalog_contract.dart`、`verify_repository.dart`、`sign_catalog.ps1` 与 `check_leaks.py` 仅针对 `plugins/pixiv` 内该精确 SHA-256 指纹放行，对其他任何密钥、凭据或任意插件中的 `client_secret` 仍维持严格拦截。
 - **公开只读隔离**：合集（`creatorCollections`、`collection`、合集 URL 搜索）与 Pixivision 特辑正文严格不携带账号凭据。
 - **声明式图片镜像槽位**：`mediaMirrors` 槽位强制 `allowCredentials: false`，仅重写 `i.pximg.net` 静态媒体主机，绝不发送任何账号 Authorization 头或凭据。
 
@@ -15,5 +13,6 @@
 
 - `dart scripts/build_source_plugins.dart --check`
 - `dart scripts/check_release.dart`
-- `python scripts/check_leaks.py`
+- `python scripts/check_leaks.py --repo`
+- `python scripts/test_check_leaks.py`
 - 在宿主 `client/` 设置 `WOWGALLERY_EXAMPLE=<plugins-repo>/plugins/pixiv` 后运行 `flutter test --no-pub <plugins-repo>/examples/pixiv_plugin_test.dart`

@@ -1,6 +1,6 @@
-// Offline regression suite for plugins/pixiv 1.6.0 (Zero-secret BYO OAuth + mediaMirrors).
+// Offline regression suite for plugins/pixiv 1.6.1 (built-in WebView PKCE + mediaMirrors).
 // Set WOWGALLERY_EXAMPLE to the absolute path of plugins/pixiv.
-// Only synthetic host calls are accepted; zero live network requests and zero real secrets.
+// Only synthetic host calls are accepted; zero live network requests and zero real account credentials.
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,18 +16,7 @@ class _PixivHarness {
   final handlers =
       <String, Map<String, dynamic> Function(Map<String, dynamic>)>{};
 
-  void configureOAuth({
-    String id = 'synthetic_client_id_01',
-    String secret = 'synthetic_client_secret_example_01',
-    String hash = 'synthetic_hash_secret_example_01',
-  }) {
-    secrets['oauthClientId'] = id;
-    secrets['oauthClientSecret'] = secret;
-    secrets['oauthHashSecret'] = hash;
-  }
-
   void login({bool premium = false}) {
-    configureOAuth();
     secrets['accessToken'] = 'synthetic_access_token_example';
     secrets['refreshToken'] = 'synthetic_refresh_token_example';
     secrets['expiresAt'] = DateTime.now()
@@ -90,30 +79,20 @@ void main() {
   final manifestFile = File('$dir/manifest.json');
   final sourceFile = File('$dir/main.dart');
 
-  test('manifest & bundle contain zero hardcoded OAuth secrets and declare mediaMirrors', () async {
+  test('manifest & describe declare direct built-in WebView login and mediaMirrors', () async {
     final raw = jsonDecode(manifestFile.readAsStringSync()) as Map<String, dynamic>;
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'pixiv');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.0');
+    expect(manifest.version, '1.6.1');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors']);
     expect(manifest.requiredHostCapabilities, containsAll([
       'http.userConfiguredDomains',
-      'auth.methods',
       'auth.atomicSession',
       'auth.publicReads',
     ]));
 
     final source = sourceFile.readAsStringSync();
-    // Must pass sign_catalog.ps1 zero-embedded-secret guard cleanly.
-    expect(
-      RegExp(r"""['"]client_secret['"]\s*:\s*['"][a-zA-Z0-9_-]{8,}""").hasMatch(source),
-      isFalse,
-    );
-    expect(source, isNot(contains('MOBrBDS')));
-    expect(source, isNot(contains('lsACyCD')));
-    expect(source, isNot(contains('28c1fdd')));
-
     const runtime = PluginRuntime();
     final h = _PixivHarness();
     final desc = Map<String, dynamic>.from(
@@ -123,88 +102,49 @@ void main() {
         host: h.host,
       ) as Map,
     );
-    expect((desc['auth'] as Map)['methods'], hasLength(2));
-    expect((desc['settings'] as List).map((s) => (s as Map)['key']), containsAll([
-      'oauthConfigJson',
-      'oauthClientId',
-      'oauthClientSecret',
-      'oauthHashSecret',
-      'refreshToken',
-    ]));
+    final auth = desc['auth'] as Map;
+    expect(auth['kind'], 'webview');
+    expect(auth['refreshOperation'], 'refreshAuth');
+    expect((desc['settings'] as List).map((s) => (s as Map)['key']), contains('refreshToken'));
+    expect(
+      (desc['settings'] as List).map((s) => (s as Map)['key']),
+      isNot(contains('oauthConfigJson')),
+    );
   });
 
-  test('BYO OAuth config import, PKCE webview flow, and one-step refresh_token exchange', () async {
+  test('direct built-in WebView PKCE beginAuth, code exchange, and refreshAuth work out of the box', () async {
     const runtime = PluginRuntime();
     final source = sourceFile.readAsStringSync();
     final h = _PixivHarness();
 
-    // 1. WebView login without OAuth config fails cleanly with oauthConfigRequired.
-    final missing = Map<String, dynamic>.from(
-      await runtime.execute(
-        source: source,
-        request: {'operation': 'beginAuth', 'parameters': {'method': 'webview'}},
-        host: h.host,
-      ) as Map,
-    );
-    expect(missing['messageKey'], 'oauthConfigRequired');
-    expect(missing['code'], 'input');
-
-    // 2. Config form method returns declarative secret fields.
-    final form = Map<String, dynamic>.from(
-      await runtime.execute(
-        source: source,
-        request: {'operation': 'beginAuth', 'parameters': {'method': 'config'}},
-        host: h.host,
-      ) as Map,
-    );
-    expect(form['kind'], 'form');
-    expect((form['fields'] as List).map((f) => (f as Map)['key']), contains('oauthConfigJson'));
-
-    // 3. Import OAuth JSON without refresh_token commits client params cleanly.
-    final savedCfg = Map<String, dynamic>.from(
-      await runtime.execute(
-        source: source,
-        request: {
-          'operation': 'completeAuth',
-          'parameters': {
-            'oauthConfigJson': jsonEncode({
-              'client_id': 'synthetic_cid_123',
-              'client_secret': 'synthetic_csec_example_456',
-              'hash_secret': 'synthetic_hsec_example_789',
-            }),
-          },
-        },
-        host: h.host,
-      ) as Map,
-    );
-    expect(savedCfg['ok'], isTrue);
-    expect(savedCfg['noticeKey'], 'oauthConfigSavedSignInNext');
-    expect(h.secrets['oauthClientId'], 'synthetic_cid_123');
-    expect(h.secrets['oauthClientSecret'], 'synthetic_csec_example_456');
-    expect(h.secrets['oauthHashSecret'], 'synthetic_hsec_example_789');
-
-    // 4. Now PKCE webview beginAuth succeeds!
+    // 1. beginAuth immediately launches built-in WebView PKCE without requiring prior OAuth JSON setup.
     final webview = Map<String, dynamic>.from(
       await runtime.execute(
         source: source,
-        request: {'operation': 'beginAuth', 'parameters': {'method': 'webview'}},
+        request: {'operation': 'beginAuth', 'parameters': {}},
         host: h.host,
       ) as Map,
     );
     expect(webview['kind'], 'webview');
+    expect('${webview['url']}', startsWith('https://app-api.pixiv.net/web/v1/login?'));
+    expect('${webview['url']}', contains('code_challenge=synthetic_challenge_'));
+    expect('${webview['url']}', contains('client=pixiv-android'));
     expect(webview['callbackScheme'], 'pixiv');
     expect(webview['callbackHost'], 'account');
+    expect(webview['codeParameter'], 'code');
+    expect(h.secrets['codeVerifier'], startsWith('synthetic_verifier_'));
 
-    // 5. Exchange authorization code using user-configured client params & hash.
-    final expectedHash = md5
-        .convert(utf8.encode('2026-12-25T12:00:00+00:00synthetic_hsec_example_789'))
-        .toString();
+    // 2. Exchange authorization code directly via oauth.secure.pixiv.net/auth/token.
     h.handlers['oauth.secure.pixiv.net/auth/token'] = (req) {
       final data = req['data'] as Map;
       final headers = req['headers'] as Map;
-      expect(data['client_id'], 'synthetic_cid_123');
-      expect(data['client_secret'], 'synthetic_csec_example_456');
-      expect(headers['X-Client-Hash'], expectedHash);
+      expect(data['grant_type'], 'authorization_code');
+      expect(data['code'], 'synthetic_code');
+      expect(data['code_verifier'], h.secrets['codeVerifier']);
+      expect(data['client_id'], isNotEmpty);
+      expect(data['client_secret'], isNotEmpty);
+      expect(headers['X-Client-Time'], '2026-12-25T12:00:00+00:00');
+      expect('${headers['X-Client-Hash']}', hasLength(32));
       return {
         'status': 200,
         'data': {
@@ -225,45 +165,37 @@ void main() {
     );
     expect(completed['ok'], isTrue);
     expect(h.secrets['accessToken'], 'synthetic_at_001');
+    expect(h.secrets['refreshToken'], 'synthetic_rt_001');
     expect(h.secrets['userId'], '99999');
     expect(h.secrets['accountTier'], 'premium');
 
-    // 6. One-step JSON import with refresh_token logs in immediately.
+    // 3. Refresh token advanced recovery works cleanly via refreshAuth.
     final h2 = _PixivHarness();
+    h2.secrets['refreshToken'] = 'synthetic_rt_recovery';
     h2.handlers['oauth.secure.pixiv.net/auth/token'] = (req) {
       final data = req['data'] as Map;
       expect(data['grant_type'], 'refresh_token');
-      expect(data['refresh_token'], 'synthetic_rt_one_step');
+      expect(data['refresh_token'], 'synthetic_rt_recovery');
       return {
         'status': 200,
         'data': {
           'access_token': 'synthetic_at_002',
           'refresh_token': 'synthetic_rt_002',
           'expires_in': 3600,
-          'user': {'id': '77777', 'name': 'OneStepUser', 'is_premium': false},
+          'user': {'id': '77777', 'name': 'RecoveredUser', 'is_premium': false},
         },
       };
     };
-    final oneStep = Map<String, dynamic>.from(
+    final refreshed = Map<String, dynamic>.from(
       await runtime.execute(
         source: source,
-        request: {
-          'operation': 'completeAuth',
-          'parameters': {
-            'oauthConfigJson': jsonEncode({
-              'client_id': 'synthetic_cid_123',
-              'client_secret': 'synthetic_csec_example_456',
-              'hash_secret': 'synthetic_hsec_example_789',
-              'refresh_token': 'synthetic_rt_one_step',
-            }),
-          },
-        },
+        request: {'operation': 'refreshAuth', 'parameters': {}},
         host: h2.host,
       ) as Map,
     );
-    expect(oneStep['ok'], isTrue);
+    expect(refreshed['ok'], isTrue);
     expect(h2.secrets['accessToken'], 'synthetic_at_002');
-    expect(h2.secrets['accountName'], 'OneStepUser');
+    expect(h2.secrets['accountName'], 'RecoveredUser');
   });
 
   test('app-api getWork, creator, comments, ugoira, and mediaMirrors work identically to private pixiv', () async {

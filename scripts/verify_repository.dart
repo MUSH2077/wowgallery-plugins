@@ -10,6 +10,24 @@ import 'plugin_messages.dart' show requirePlainPath;
 
 const pin = 'd9e3850d0b48f272ee35628f8f1f2fa71f319f4a2e393f94662bddb37f877f16';
 
+const _allowedPublicProtocolSecretSha256 = <String, Set<String>>{
+  'pixiv': {
+    '8e79dad805f0f2b7028b30c327eab20daa9049883a81bd9ae2f3df3964fb0e3a',
+  },
+};
+
+bool _hasDisallowedClientSecret(String id, String source) {
+  final allowed = _allowedPublicProtocolSecretSha256[id] ?? const <String>{};
+  final matches = RegExp(
+    r"""['"]client_secret['"]\s*:\s*['"]([A-Za-z0-9_-]{8,})['"]""",
+  ).allMatches(source);
+  for (final match in matches) {
+    final digest = sha256.convert(utf8.encode(match.group(1)!)).toString();
+    if (!allowed.contains(digest)) return true;
+  }
+  return false;
+}
+
 void require(bool ok, String label) {
   if (!ok) throw FormatException(label);
 }
@@ -200,9 +218,7 @@ Future<VerifiedCatalog> verifyRepository(
         'Manifest mismatch $id',
       );
       require(
-        !RegExp(
-          r"""['"]client_secret['"]\s*:\s*['"][A-Za-z0-9_-]{8,}""",
-        ).hasMatch(unpack('main.dart')),
+        !_hasDisallowedClientSecret(id, unpack('main.dart')),
         'OAuth parameter requires review',
       );
     }
