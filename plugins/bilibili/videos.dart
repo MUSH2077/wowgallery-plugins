@@ -1407,7 +1407,9 @@ Future<Map> biliResolveDash(Map p, Map session, {bool forSaving = false}) async 
     if (biliFailed(track)) return track;
     tracks.add(track);
   }
-  if (missingLocator) {
+  // A granted locator can still redirect outside the granted origins.
+  // Only the host can report that every mirror of this track was denied.
+  if (missingLocator || p['dashRedirectsExhausted'] == true) {
     final limit = p['automaticMp4MaxHeight'];
     if (forSaving || limit is! int || limit < 360 || audioId == null ||
         offers['ordinaryUgc'] != true || saving['previewExcluded'] != true ||
