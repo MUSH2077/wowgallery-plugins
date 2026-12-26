@@ -3218,12 +3218,13 @@ bool biliDashDirect(Uri uri) =>
 // never become request destinations. Do not translate /v1/resource, arbitrary
 // links, international CDN signatures or expired resources.
 String? biliDashMirrorSuffix(String value, Uri uri) {
-  final upos = uri.host.startsWith('upos-') &&
-      uri.host.endsWith('.bilivideo.com') && uri.port == 443;
-  final peer = (uri.host.endsWith('.mountaintoys.cn') ||
-      uri.host.endsWith('.bilivideo.cn') || uri.host.endsWith('.bilivideo.com')) &&
+  // Bcache nodes can also redirect. Keep the signed track on a fixed
+  // mirror even when there is no UPOS entry in the original list.
+  final bili = uri.host.endsWith('.bilivideo.com') || uri.host.endsWith('.bilivideo.cn');
+  final cdn = bili && uri.port == 443;
+  final peer = (bili || uri.host.endsWith('.mountaintoys.cn')) &&
       uri.port == 4483 && uri.query.split('&').contains('os=mcdn');
-  if ((!upos && !peer) || uri.userInfo.isNotEmpty || uri.hasFragment ||
+  if ((!cdn && !peer) || uri.userInfo.isNotEmpty || uri.hasFragment ||
       uri.scheme != 'https' || !value.startsWith('https://') ||
       !RegExp(r'^/upgcxcode/[0-9]{2}/[0-9]{2}/[0-9]{1,20}/[0-9]{1,20}-[0-9]+-[0-9]+\.m4s$').hasMatch(uri.path) ||
       uri.query.split('&').where((p) => RegExp(r'^upsig=[0-9a-fA-F]{32}$').hasMatch(p)).length != 1)
