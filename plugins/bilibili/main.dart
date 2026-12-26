@@ -3220,6 +3220,29 @@ String? biliDashFrameRate(String? value) {
   return denominator == 1 ? '$numerator' : '$numerator/$denominator';
 }
 
+// Both transports must use the original HTTPS addresses in the same grant.
+Map biliPlaybackLocators(Map row, {bool mp4 = false}) {
+  final backups = <dynamic>[];
+  for (final key in ['backupUrl', 'backup_url']) {
+    final values = row[key];
+    if (values == null) continue;
+    if (values is! List || values.length > 8 || values.any((value) => value is! String))
+      return biliError('protocolError', 'plugin');
+    backups.addAll(values);
+  }
+  final locators = <String>[];
+  for (final value in [if (mp4) row['url'] else ...[row['baseUrl'], row['base_url']], ...backups]) {
+    if (value is! String || value.length > 8192 || RegExp(r'[\x00-\x20\x7f]').hasMatch(value)) continue;
+    final uri = Uri.tryParse(value);
+    if (uri == null || uri.scheme != 'https' || uri.port != 443 ||
+        uri.userInfo.isNotEmpty || uri.hasFragment ||
+        !biliAllowedVideoHost(uri.host)) continue;
+    final locator = uri.toString();
+    if (!locators.contains(locator) && locators.length < 9) locators.add(locator);
+  }
+  return <String, dynamic>{'locators': locators};
+}
+
 Map biliDashTrack(Map row, Map format) {
   final video = format['kind'] == 'video';
   if (format['mimeType'] == null || format['codecs'] == null ||
@@ -3236,27 +3259,12 @@ Map biliDashTrack(Map row, Map format) {
   final init = range(initialization), indexed = range(index);
   if (init == null || indexed == null || init.first != 0 || indexed.first <= init.last)
     return biliError('protocolError', 'plugin');
-  final backups = <dynamic>[];
-  for (final key in ['backupUrl', 'backup_url']) {
-    final values = row[key];
-    if (values == null) continue;
-    if (values is! List || values.length > 8 || values.any((value) => value is! String))
-      return biliError('protocolError', 'plugin');
-    backups.addAll(values);
-  }
-  final locators = <String>[];
-  for (final value in [row['baseUrl'], row['base_url'], ...backups]) {
-    if (value is! String || value.length > 8192 || RegExp(r'[\x00-\x20\x7f]').hasMatch(value)) continue;
-    final uri = Uri.tryParse(value);
-    if (uri == null || uri.scheme != 'https' || uri.port != 443 ||
-        uri.userInfo.isNotEmpty || uri.hasFragment ||
-        !biliAllowedVideoHost(uri.host)) continue;
-    final locator = uri.toString();
-    if (!locators.contains(locator) && locators.length < 9) locators.add(locator);
-  }
-  if (locators.isEmpty) return biliError('unsupported', 'unsupported');
+  final urls = biliPlaybackLocators(row);
+  if (biliFailed(urls)) return urls;
+  final locators = biliList(urls['locators']);
   final rate = biliDashFrameRate(format['frameRate']);
   if (format['frameRate'] != null && rate == null) return biliError('unsupported', 'unsupported');
+  if (locators.isEmpty) return <String, dynamic>{...biliError('unsupported', 'unsupported'), '_missingLocator': true};
   Map resource(String locator) => <String, dynamic>{
     'kind': 'http', 'locator': locator, 'mimeType': format['mimeType'],
     'headers': <String, dynamic>{'Referer': 'https://www.bilibili.com/', 'User-Agent': 'Mozilla/5.0'},
@@ -3273,6 +3281,46 @@ Map biliDashTrack(Map row, Map format) {
       for (var i = 1; i < locators.length; i++) resource(locators[i]),
     ],
   };
+}
+
+// Resolve a single combined stream only for automatic, ordinary UGC playback.
+// Do not rewrite signed CDN URLs, substitute manual choices or infer access
+// from an advertised grade. Recheck the actual response and its full duration.
+Future<Map> biliAutomaticMp4(Map p, Map session, int limit, int duration) async {
+  final signed = await biliSignedQuery(<String, dynamic>{
+    'bvid': biliString(p['workId']).substring(6), 'cid': p['assetId'],
+    'qn': limit >= 720 ? 64 : 16, 'fnver': 0, 'fnval': 1, 'platform': 'html5',
+  }, session);
+  if (biliFailed(signed)) return signed;
+  final data = await biliRequest('/x/player/wbi/playurl', session, query: signed,
+    reportSourceRejection: true);
+  if (biliFailed(data)) return data;
+  if (data['v_voucher'] != null) return biliError('riskError', 'verification_required');
+  final parts = biliList(data['durl']);
+  final height = data['quality'] == 64 ? 720 : data['quality'] == 16 ? 360 : 0;
+  if (height == 0 || height > limit || data['format'] != 'mp4' ||
+      data['video_codecid'] != 7 || data['dash'] != null || parts.length != 1 ||
+      data['timelength'] != duration ||
+      data['is_drm'] != null && data['is_drm'] != false ||
+      data['is_preview'] != null && biliSavingFlag(data['is_preview']) != false)
+    return biliError('unsupported', 'unsupported');
+  final part = biliMap(parts.single);
+  if (part['length'] != duration || part['order'] != 1 ||
+      part['size'] is! int || part['size'] <= 0)
+    return biliError('protocolError', 'plugin');
+  final urls = biliPlaybackLocators(part, mp4: true);
+  if (biliFailed(urls)) return urls;
+  for (final locator in biliList(urls['locators'])) {
+    final expires = biliDashPlaybackDeadline(<String, dynamic>{'locator': locator});
+    if (expires == null || expires <= DateTime.now().millisecondsSinceEpoch) continue;
+    return <String, dynamic>{
+      'kind': 'http', 'mimeType': 'video/mp4', 'locator': locator,
+      'headers': <String, dynamic>{'Referer': 'https://www.bilibili.com/', 'User-Agent': 'Mozilla/5.0'},
+      'workId': p['workId'], 'assetId': p['assetId'], 'durationMs': duration,
+      'fallbackFor': p['variantId'], 'fallbackHeight': height,
+    };
+  }
+  return biliError('unsupported', 'unsupported');
 }
 
 Future<Map> biliResolveDash(Map p, Map session, {bool forSaving = false}) async {
@@ -3300,6 +3348,7 @@ Future<Map> biliResolveDash(Map p, Map session, {bool forSaving = false}) async 
       saving['previewExcluded'] != true || catalog['sourcePreview'] == true ||
       catalog['sourceEncrypted'] == true)) return biliError('unsupported', 'unsupported');
   final tracks = <Map>[];
+  var missingLocator = false;
   for (final kind in ['video', 'audio']) {
     if (kind == 'audio' && audioId == null) continue;
     final formats = biliList(catalog['${kind}Formats']), rows = biliList(offers['${kind}Rows']);
@@ -3310,8 +3359,21 @@ Future<Map> biliResolveDash(Map p, Map session, {bool forSaving = false}) async 
         track = biliDashTrack(biliMap(rows[i]), format);
     }
     if (track == null) return biliError('unsupported', 'unsupported');
+    if (track['_missingLocator'] == true) {
+      missingLocator = true;
+      continue;
+    }
     if (biliFailed(track)) return track;
     tracks.add(track);
+  }
+  if (missingLocator) {
+    final limit = p['automaticMp4MaxHeight'];
+    if (forSaving || limit is! int || limit < 360 || audioId == null ||
+        offers['ordinaryUgc'] != true || saving['previewExcluded'] != true ||
+        data['is_drm'] != null && data['is_drm'] != false ||
+        data['durl'] != null || catalog['sourcePreview'] == true)
+      return biliError('unsupported', 'unsupported');
+    return await biliAutomaticMp4(p, session, limit, catalog['durationMs']);
   }
   final media = <String, dynamic>{'kind': 'dash', 'variantId': variant, 'durationMs': catalog['durationMs'],
     'video': tracks[0], if (tracks.length == 2) 'audio': tracks[1]
@@ -5256,7 +5318,8 @@ Map biliDescription() => <String, dynamic>{
     'like',
   ],
   'playback': <String, dynamic>{
-    'containers': ['application/dash+xml'],
+    'containers': ['application/dash+xml', 'video/mp4'],
+    'automaticMp4Fallback': true,
     'resolveOperation': 'resolveMedia',
     'formatsOperation': 'mediaFormats',
     'prepareSaveOperation': 'prepareVideoSave',
