@@ -4,3 +4,8 @@
 - [ ] Identify new data flows, domain or permission changes, attribution and license.
 - [ ] Exclude secrets, real user data and private build artifacts.
 - [ ] Update affected documentation in both languages.
+
+## Release boundary
+
+- [ ] This PR only integrates source. Signing, tags, drafts, public releases and catalog changes each require explicit owner authorization.
+- [ ] Required plugin version changes are documented. The signed catalog stays unchanged.

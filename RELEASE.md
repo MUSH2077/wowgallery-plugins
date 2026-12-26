@@ -9,6 +9,12 @@ or the checkout wholesale. Changes to the scaffold invalidate earlier
 inventory approvals. A staged export is a verification input only. Keep retired requests and ledgers frozen. Never reuse a prior approval.
 See the [tiered delivery policy](scripts/distribution/POLICY.md).
 
+## 何时投放 / When to distribute
+
+日常插件开发按源码契约更新版本、推送和合并，复核主线 CI 后收尾。仅在所有者明确要求本批插件投放后，按[审核规则](scripts/distribution/POLICY.md)逐项确认签名和发布。独立按需更新，无须随宿主发版。每次推送包或索引前，工具使用 GitHub CLI 只读核对每项准入记录的公开 `sourceCommit` 已通过主线验证。私有复核提交不作为公开 CI 的查询依据。投放后核对索引、可下载包和两仓双语说明。
+
+Stop after verifying the source merge. Distribute plugins independently and only when the project owner explicitly requests the selected delivery. Keep the owner request private. Before pushing packages or the index, the tool checks the main push for every reviewed public source commit. After activation, verify the index, packages and both projects' download and subscription instructions.
+
 ## Review and stage
 
 Run the README checks. From the isolated review root run
@@ -107,4 +113,4 @@ ZIP 编码器升级可能改变时间戳。请保留完整的上一代签名目�
 
 The normal publisher requires a verified existing main and index. It cannot bootstrap a channel or change visibility. For a fresh destination, use the separately reviewed controlled first-delivery procedure. Treat opening visibility, exposing the package and activating the index as explicit steps in the L3 request. Bind the repository ID, empty starting state, immutable package and index, generation, publisher, host, exact commits, execution window and recovery plan. Check the window and withdrawal before each step. A new decision is required after interruption. Never infer delivery consent from an issue, a signing receipt or a successful rehearsal.
 
-首次开放使用独立受控入口，常规更新不能代替。L3 允许一名维护者在专项证据完整时决定明确列出的操作。公开仓库、写入包和激活目录均须事先列明。先匿名直读核对包，再写索引并回读验签。读到新代次的客户端不能靠退订回到旧镜像。失败立即停止，先核对真实进度。保留历史下限，另审后续记录。首发不授予以后更新权限。
+首次开放使用独立受控入口，常规更新不能代替。L3 要求所有者在专项证据完整时决定明确列出的操作。公开仓库、写入包和激活目录均须事先列明。先匿名直读核对包，再写索引并回读验签。读到新代次的客户端不能靠退订回到旧镜像。失败立即停止，先核对真实进度。保留历史下限，另审后续记录。首发不授予以后更新权限。

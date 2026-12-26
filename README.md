@@ -1,23 +1,22 @@
 <p align="center">
-  <a href="https://github.com/MUSH2077/wowgallery-app"><img src="https://raw.githubusercontent.com/MUSH2077/wowgallery-app/v0.2.0/client/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="108" height="108" alt="WowGallery"></a>
+  <a href="https://github.com/MUSH2077/wowgallery-app"><img src="https://raw.githubusercontent.com/MUSH2077/wowgallery-app/main/client/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="108" height="108" alt="WowGallery"></a>
 </p>
 <h1 align="center">WowGallery 站点插件</h1>
-<p align="center">一个图站、七个搜图引擎。查看它们如何用 Dart 接入 WowGallery。</p>
+<p align="center">浏览插画、视频与图站，或用图片查找出处。这里提供站点插件源码和开发工具。</p>
 <p align="center">
   <a href="PLUGIN_CONTRACT.md"><img alt="Dart" src="https://img.shields.io/badge/Plugin%20SDK-1.x-1464e5"></a>
-  <a href="RELEASE.md"><img alt="Source only" src="https://img.shields.io/badge/Distribution-Source%20only-365288"></a>
+  <a href="https://github.com/MUSH2077/wowgallery-plugin-repo"><img alt="Signed catalog" src="https://img.shields.io/badge/Catalog-Signed-365288"></a>
   <a href="https://github.com/MUSH2077/wowgallery-plugins/actions/workflows/verify.yml"><img alt="Verify" src="https://img.shields.io/github/actions/workflow/status/MUSH2077/wowgallery-plugins/verify.yml?branch=main&amp;label=Verify"></a>
   <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/License-Apache--2.0-2673c9"></a>
 </p>
-<p align="center"><a href="https://github.com/MUSH2077/wowgallery-app/releases/tag/v0.2.0"><strong>下载宿主</strong></a> &nbsp;·&nbsp; <a href="plugins/catalog.json"><strong>源码清单</strong></a> &nbsp;·&nbsp; <a href="PLUGIN_CONTRACT.md"><strong>接入规范</strong></a></p>
+<p align="center"><a href="https://github.com/MUSH2077/wowgallery-app/releases/latest"><strong>下载最新正式版</strong></a> &nbsp;·&nbsp; <a href="plugins/catalog.json"><strong>源码清单</strong></a> &nbsp;·&nbsp; <a href="PLUGIN_CONTRACT.md"><strong>接入规范</strong></a></p>
 <p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
 
 ## 按用途找插件
 
-想直接使用 Android 图库？[下载正式宿主](https://github.com/MUSH2077/wowgallery-app/releases/tag/v0.2.0)，内置本机图库、WebDAV 和 SMB。下表列出可供开发者查看的站点插件源码。
+[下载最新 Android 正式版](https://github.com/MUSH2077/wowgallery-app/releases/latest)，在 **Assets（附件）** 中选择 `arm64-v8a` 或 `armeabi-v7a`（仅支持 32 位 ARM 的设备）。宿主内置本机图库、WebDAV 和 SMB。
 
-> [!NOTE]
-> 团队签名目录尚未开放。本仓地址无法用于订阅。每个插件独立升版，源码公开、在线服务验收与签名分发分别审核。
+在宿主设置的插件管理页主动启用[团队签名目录](https://github.com/MUSH2077/wowgallery-plugin-repo)，按需确认安装。下表是[源码清单](plugins/catalog.json)，实际可安装的插件以签名目录为准。请勿用本仓地址订阅。
 
 | 插件 | 能力 | 审核资料 |
 | --- | --- | --- |
@@ -29,6 +28,10 @@
 | [TinEye](plugins/tineye/) | 使用个人 API 密钥反查图片 | [声明](plugins/tineye/manifest.json) · [来源](provenance/tineye.md) |
 | [Lenso](plugins/lenso/) | 查找重复、相似和相关图片 | [声明](plugins/lenso/manifest.json) · [来源](provenance/lenso.md) |
 | [Yandex](plugins/yandex/) | 使用个人云项目按图搜索 | [声明](plugins/yandex/manifest.json) · [来源](provenance/yandex.md) |
+| [Danbooru Read](plugins/danbooru-read/) | 只读浏览公开图像 | [声明](plugins/danbooru-read/manifest.json) · [来源](provenance/danbooru-read.md) |
+| [Pixiv Web](plugins/pixiv-web/) | 通过网页浏览插画、排行和作者 | [声明](plugins/pixiv-web/manifest.json) · [来源](provenance/pixiv-web.md) |
+| [Pixiv](plugins/pixiv/) | 浏览插画与作者作品 | [声明](plugins/pixiv/manifest.json) · [来源](provenance/pixiv.md) |
+| [Bilibili](plugins/bilibili/) | 浏览与播放视频 | [声明](plugins/bilibili/manifest.json) · [来源](provenance/bilibili.md) |
 
 搜图可能向外部服务发送所选图片，请先确认接收方和图片使用权限。TinEye 与 Lenso 在翻页时会再次提交图片。请勿将个人凭据写入源码或测试样例。
 
