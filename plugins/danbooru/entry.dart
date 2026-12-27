@@ -31,51 +31,6 @@ Map<String, dynamic> dbLegacyDescription() => {
     {'key':'defaultRating','group':'content','label':'默认 rating', 'labelKey':'rDefaultRating1022','default':'safe'}],
   'actions': [{'id':'favorite','label':'收藏', 'labelKey':'rFavorite449','toggle':true}],
 };
-Future<dynamic> dbLegacyExtra(Map request) async {
-  final operation = request['operation'];
-  final parameters = request['parameters'] ?? {};
-  final creatorResult=await dbCreatorIntegration(request);
-  if(creatorResult!=null) return creatorResult;
-  if (operation == 'describe' && request['validateOnly'] != true) {
-    final description=pluginDescription(); final account=await hostCall('credentials',{});
-    if ('${account['username'] ?? ''}'.isEmpty || '${account['apiKey'] ?? ''}'.isEmpty) {
-      description['operations'].remove('favorite');
-      description['notice']='匿名浏览可用；收藏需要账号和 API Key，搜索限制由账号等级决定。';
-      description['noticeKey']='rAnonymousBrowsingIsAvailableFavoritesRequireAn1041';
-    }
-    return description;
-  }
-  if (operation=='browse' && (parameters['entry'] ?? 'home')=='home' || operation=='search') {
-    final config=request['config'] ?? {};
-    final query=dbQuery(parameters, config);
-      final account=await hostCall('credentials',{}); final cursor=parameters['cursor'];
-      final result=await DanbooruRemoteAdapter().search(query:query,credentials:RemoteCredentials(danbooruUsername:account['username'],danbooruApiKey:account['apiKey']),
-        cursor:cursor is Map ? RemotePageCursor(page:cursor['page'] ?? 1,nextPage:cursor['nextPage']) : null,includeNsfw:true);
-      return pageJson(result);
-  }
-  if (operation != 'favorite' && !(operation == 'browse' && parameters['entry'] == 'favorites')) return null;
-  final values = await hostCall('credentials', {});
-  if ('${values['username'] ?? ''}'.isEmpty || '${values['apiKey'] ?? ''}'.isEmpty) {
-    return {'_error':'此操作需要账号和 API Key', 'messageKey':'rThisActionRequiresAnAccountAndApi812','code':'auth'};
-  }
-  final client = Dio(BaseOptions(baseUrl:'https://danbooru.donmai.us'));
-  final headers = {'Authorization':'Basic ${base64Encode(utf8.encode('${values['username']}:${values['apiKey']}'))}'};
-  if (operation == 'favorite') {
-    if (parameters['value'] == true) {
-      await client.post<dynamic>('/favorites.json', data:{'post_id':parameters['id']}, options:Options(headers:headers));
-    } else {
-      await client.delete<dynamic>('/favorites/${parameters['id']}.json', options:Options(headers:headers));
-    }
-    return {'ok':true};
-  }
-  final adapter = DanbooruRemoteAdapter();
-  final result = await adapter.search(query:'fav:${values['username']}',
-    credentials:RemoteCredentials(danbooruUsername:values['username'],danbooruApiKey:values['apiKey']),
-    cursor:parameters['cursor'] is Map ? RemotePageCursor(page:parameters['cursor']['nextPage'] ?? 1) : null,
-    includeNsfw: parameters['includeRestricted'] == true);
-  return pageJson(result);
-}
-
 String dbQuery(Map parameters, Map config) {
   final parts = '${parameters['query'] ?? ''}'
       .trim().split(RegExp(r'\s+')).where((v) => v.isNotEmpty).toList();

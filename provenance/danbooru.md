@@ -1,5 +1,7 @@
 # Danbooru 1.5.3 · 源码来源
 
+1.5.4 保留社交写入核验、分页、详情关系和作者识别，删除被前序分派覆盖的旧分支。权限和域名不变。
+
 此 Dart 适配器与通用宿主桥配合提供浏览、标签、评论、收藏、投票及下载。共用 adapter 模块带有旧站点名称和凭据字段定义。字段值在执行时由当前实例提供，源码不包含服务账号。
 
 - 对照 [Boorusama 5972548 的许可标识](https://github.com/khoadng/Boorusama/blob/5972548ecd6e32622b8476776490251d61d6a099/README.md)、[评论编辑行为](https://github.com/khoadng/Boorusama/blob/5972548ecd6e32622b8476776490251d61d6a099/lib/boorus/danbooru/comments/editor/src/pages/comment_create_page.dart) 和 [黑名单状态处理](https://github.com/khoadng/Boorusama/blob/5972548ecd6e32622b8476776490251d61d6a099/lib/boorus/danbooru/blacklist/src/providers/blacklisted_tags_notifier.dart)。上游标识 GPLv3，本实现参考行为，没有引入其 Flutter 页面、状态组件或资源。
