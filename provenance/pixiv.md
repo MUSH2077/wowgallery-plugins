@@ -1,4 +1,6 @@
-# Pixiv 1.6.1 · 源码来源与内置 WebView PKCE 登录说明
+# Pixiv 1.6.2 · 源码来源与内置 WebView PKCE 登录说明
+
+1.6.2 作者资料按同一份有序字段表生成标签、翻译键和链接，保留 Pawoo 的公开性检查。未改变权限、域名或登录方式。
 
 `pixiv` 基于 WowGallery 原生 `PixivRemoteAdapter`（`app-api.pixiv.net`）迁移至公开插件仓，并接入 **SDK 1.24.0 `mediaMirrors` 自定义图片镜像槽位**；在 `1.6.1` 中恢复与 PixEz / 历史私有版一致的**一键内置 WebView PKCE 登录**体验。
 

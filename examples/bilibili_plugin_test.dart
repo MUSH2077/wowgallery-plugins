@@ -109,7 +109,7 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'bilibili');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.17');
+    expect(manifest.version, '1.6.18');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors', 'communityService']);
     expect(manifest.domains, isNot(contains('txl3.nexitech.cn')));
     expect(manifest.domains, isNot(contains('zz12.yirujs.com')));
@@ -337,5 +337,43 @@ void main() {
     expect(customReqs, hasLength(1));
     expect((customReqs.single['headers'] as Map).keys.map((k) => '$k'.toLowerCase()), isNot(contains('cookie')));
     expect((res['segments'] as List), hasLength(1));
+  });
+
+  test('popular feeds keep first valid video and use their own cursor rules', () async {
+    final source = sourceFile.readAsStringSync();
+    final paths = {
+      'ranking': 'ranking/v2',
+      'weekly': 'popular/series/one',
+      'precious': 'popular/precious',
+      'all': 'popular',
+    };
+    for (final entry in paths.entries) {
+      final h = _BiliOfflineHarness();
+      final path = '/x/web-interface/${entry.value}';
+      Future<Map> browse(Object rows) async {
+        h.replies[path] = {'code': 0, 'data': {'list': rows}};
+        return await const PluginRuntime().execute(
+          source: source,
+          request: {
+            'operation': 'browse',
+            'parameters': {
+              'entry': 'popular',
+              'popularKind': entry.key,
+              if (entry.key == 'weekly') 'cursor': {'number': 3},
+            },
+          },
+          host: h.host,
+        ) as Map;
+      }
+      final video = {'aid': 1, 'bvid': 'BV1xx0000001', 'title': 'first'};
+      final page = await browse([{}, video, {...video, 'title': 'duplicate'}]);
+      expect((page['items'] as List).single['title'], 'first');
+      expect(page['cursor'], switch (entry.key) {
+        'weekly' => {'number': 2},
+        'all' => {'page': 2},
+        _ => null,
+      });
+      expect((await browse('invalid'))['_error'], isNotNull);
+    }
   });
 }

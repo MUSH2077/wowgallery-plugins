@@ -64,7 +64,7 @@ Future<Map<String, dynamic>> dbTagRelations(
     ),
   );
   final tags = <Map<String, dynamic>>[];
-  final seen = <String>[];
+  final seen = <String>{};
   for (final row in rows) {
     // Do not trust filtering alone, and never present inactive rows as valid.
     if (row['status'] != 'active' || row[field] != selected) continue;
@@ -73,8 +73,7 @@ Future<Map<String, dynamic>> dbTagRelations(
     if (name is! String || name.isEmpty || RegExp(r'\s').hasMatch(name)) {
       throw DbFailure('标签关系数据无效', 'protocol', messageKey: 'tagRelationInvalid');
     }
-    if (name != selected && !seen.contains(name)) {
-      seen.add(name);
+    if (name != selected && seen.add(name)) {
       tags.add({'name': name});
     }
   }

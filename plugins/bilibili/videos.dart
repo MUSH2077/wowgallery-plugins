@@ -1639,6 +1639,17 @@ const biliPartitionOptions = [
   {'value': '181', 'rankId': 1001, 'label': '影视', 'labelKey': 'partCinephile'},
 ];
 
+// The limit applies to raw rows, before invalid or duplicate items are skipped.
+List<Map>? biliPopularItems(dynamic rows, int limit) {
+  if (rows is! List) return null;
+  final items = <Map>[], seen = <String>{};
+  for (final raw in rows.take(limit)) {
+    final item = biliPopularRowSummary(biliMap(raw));
+    if (!biliFailed(item) && seen.add(biliString(item['id']))) items.add(item);
+  }
+  return items;
+}
+
 Future<Map> biliRankedVideos(int rid, Map session) async {
   final data = await biliRequest(
     '/x/web-interface/ranking/v2',
@@ -1646,13 +1657,8 @@ Future<Map> biliRankedVideos(int rid, Map session) async {
     query: {'rid': rid, 'type': 'all'},
   );
   if (biliFailed(data)) return data;
-  final rows = data['list'];
-  if (rows is! List) return biliError('protocolError', 'plugin');
-  final items = <Map>[], seen = <String>{};
-  for (final raw in rows.take(100)) {
-    final item = biliPopularRowSummary(biliMap(raw));
-    if (!biliFailed(item) && seen.add(biliString(item['id']))) items.add(item);
-  }
+  final items = biliPopularItems(data['list'], 100);
+  if (items == null) return biliError('protocolError', 'plugin');
   return {'items': items, 'cursor': null};
 }
 
@@ -1688,13 +1694,8 @@ Future<Map> biliPopularFeed(Map p, Map session) async {
       query: {'number': number},
     );
     if (biliFailed(one)) return one;
-    final rows = one['list'];
-    if (rows is! List) return biliError('protocolError', 'plugin');
-    final items = <Map>[], seen = <String>{};
-    for (final raw in rows.take(100)) {
-      final item = biliPopularRowSummary(biliMap(raw));
-      if (!biliFailed(item) && seen.add(biliString(item['id']))) items.add(item);
-    }
+    final items = biliPopularItems(one['list'], 100);
+    if (items == null) return biliError('protocolError', 'plugin');
     return {
       'items': items,
       'cursor': number > 1 ? {'number': number - 1} : null,
@@ -1711,13 +1712,8 @@ Future<Map> biliPopularFeed(Map p, Map session) async {
       query: {'page_size': 20, 'page': page},
     );
     if (biliFailed(data)) return data;
-    final rows = data['list'];
-    if (rows is! List) return biliError('protocolError', 'plugin');
-    final items = <Map>[], seen = <String>{};
-    for (final raw in rows.take(100)) {
-      final item = biliPopularRowSummary(biliMap(raw));
-      if (!biliFailed(item) && seen.add(biliString(item['id']))) items.add(item);
-    }
+    final items = biliPopularItems(data['list'], 100);
+    if (items == null) return biliError('protocolError', 'plugin');
     return {
       'items': items,
       'cursor': items.length >= 20 && page < 5 ? {'page': page + 1} : null,
@@ -1733,13 +1729,8 @@ Future<Map> biliPopularFeed(Map p, Map session) async {
     query: {'pn': page, 'ps': 20},
   );
   if (biliFailed(data)) return data;
-  final rows = data['list'];
-  if (rows is! List) return biliError('protocolError', 'plugin');
-  final items = <Map>[], seen = <String>{};
-  for (final raw in rows.take(50)) {
-    final item = biliPopularRowSummary(biliMap(raw));
-    if (!biliFailed(item) && seen.add(biliString(item['id']))) items.add(item);
-  }
+  final items = biliPopularItems(data['list'], 50);
+  if (items == null) return biliError('protocolError', 'plugin');
   final noMore = data['no_more'] == true;
   return {
     'items': items,

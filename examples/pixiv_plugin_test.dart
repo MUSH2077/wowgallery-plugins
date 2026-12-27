@@ -1,4 +1,4 @@
-// Offline regression suite for plugins/pixiv 1.6.1 (built-in WebView PKCE + mediaMirrors).
+// Offline regression suite for plugins/pixiv 1.6.2 (built-in WebView PKCE + mediaMirrors).
 // Set WOWGALLERY_EXAMPLE to the absolute path of plugins/pixiv.
 // Only synthetic host calls are accepted; zero live network requests and zero real account credentials.
 import 'dart:convert';
@@ -108,7 +108,7 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'pixiv');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.1');
+    expect(manifest.version, '1.6.2');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors']);
     expect(manifest.requiredHostCapabilities, containsAll([
       'http.userConfiguredDomains',
@@ -501,4 +501,38 @@ void main() {
     expect((article['items'] as List).single['id'], '2001');
   });
 
+
+  test('creator fields keep order and expose only public profile links', () async {
+    final source = sourceFile.readAsStringSync();
+    for (final visible in [true, false, null]) {
+      final h = _PixivHarness()..login();
+      h.handlers['/v1/user/detail'] = (_) => {
+        'status': 200,
+        'data': {
+          'user': {'id': 42, 'name': 'Example'},
+          'profile': {
+            'region': 'Springfield',
+            'job': '',
+            'webpage': 'https://example.org',
+            'twitter_account': 'example',
+            'pawoo_url': 'https://example.org/p',
+          },
+          if (visible != null) 'profile_publicity': {'pawoo': visible},
+        },
+      };
+      final result = await const PluginRuntime().execute(
+        source: source,
+        request: {'operation': 'creator', 'parameters': {'id': '42'}},
+        host: h.host,
+      ) as Map;
+      final fields = (result['profileFields'] as List).cast<Map>();
+      expect(fields.map((field) => field['value']), [
+        '42', 'https://example.org', 'Springfield', 'example',
+        if (visible == true) 'https://example.org/p',
+      ]);
+      expect(fields.map((field) => field['url']).whereType<String>(), [
+        'https://example.org', if (visible == true) 'https://example.org/p',
+      ]);
+    }
+  });
 }
