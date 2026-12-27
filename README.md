@@ -28,10 +28,10 @@
 | [TinEye](plugins/tineye/) | 使用个人 API 密钥反查图片 | [声明](plugins/tineye/manifest.json) · [来源](provenance/tineye.md) |
 | [Lenso](plugins/lenso/) | 查找重复、相似和相关图片 | [声明](plugins/lenso/manifest.json) · [来源](provenance/lenso.md) |
 | [Yandex](plugins/yandex/) | 使用个人云项目按图搜索 | [声明](plugins/yandex/manifest.json) · [来源](provenance/yandex.md) |
-| [Danbooru Read](plugins/danbooru-read/) | 只读浏览公开图像 | [声明](plugins/danbooru-read/manifest.json) · [来源](provenance/danbooru-read.md) |
-| [Pixiv Web](plugins/pixiv-web/) | 通过网页浏览插画、排行和作者 | [声明](plugins/pixiv-web/manifest.json) · [来源](provenance/pixiv-web.md) |
 | [Pixiv](plugins/pixiv/) | 浏览插画与作者作品 | [声明](plugins/pixiv/manifest.json) · [来源](provenance/pixiv.md) |
 | [Bilibili](plugins/bilibili/) | 浏览与播放视频 | [声明](plugins/bilibili/manifest.json) · [来源](provenance/bilibili.md) |
+
+已停止维护 [Pixiv Web](provenance/pixiv-web.md) 与 [Danbooru Read](provenance/danbooru-read.md)。已有实例不会自动转换。Pixiv 需独立安装并重新登录。完整版 Danbooru 的权限不同，需另行决定是否安装。
 
 搜图可能向外部服务发送所选图片，请先确认接收方和图片使用权限。TinEye 与 Lenso 在翻页时会再次提交图片。请勿将个人凭据写入源码或测试样例。
 

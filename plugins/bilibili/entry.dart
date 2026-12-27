@@ -76,7 +76,9 @@ Map biliDescription() => {
     'like',
   ],
   'playback': {
-    'containers': ['application/dash+xml'],
+    'containers': ['application/dash+xml', 'video/mp4'],
+    'automaticMp4Fallback': true,
+    'dashRedirectRecovery': true,
     'resolveOperation': 'resolveMedia',
     'formatsOperation': 'mediaFormats',
     'prepareSaveOperation': 'prepareVideoSave',

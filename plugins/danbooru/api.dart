@@ -713,11 +713,6 @@ Future<dynamic> dbReadExtra(Map request) async {
       'notice': '账号等级与 API Key 操作权限分别生效', 'noticeKey':'rAccountLevelAndApiKeyPermissionsApply1351',
     };
   }
-  if (operation == 'getWork') {
-    final raw = await dbHttp('/posts/$id.json', query: {'only': dbPostSelection(detail: true)});
-    if (raw is! Map || raw['id'] == null) throw DbFailure('作品数据无效', 'protocol');
-    return dbPost(raw);
-  }
   if (operation == 'creatorWorks') {
     final query = dbEffectiveQuery({...parameters, 'query': id}, config);
     return await dbPostPage(
@@ -996,7 +991,7 @@ Future<dynamic> pluginExtra(Map request) async {
     final social = await dbSocial(request);
     if(social != null) return social;
     final result = await dbReadExtra(request);
-    return result ?? await dbLegacyExtra(request);
+    return result ?? await dbCreatorIntegration(request);
   } on DbFailure catch (error) {
     final writing=['favorite','vote','sendComment','saveFavoriteGroup','deleteFavoriteGroup','setFavoriteGroupMembership','saveBlacklist'].contains(request['operation']);
     return {'_error': error.message, if(error.messageKey != null) 'messageKey': error.messageKey, 'code':writing && !dbWriteStarted?'write_rejected':error.code};

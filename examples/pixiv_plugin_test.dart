@@ -69,6 +69,30 @@ class _PixivHarness {
   }
 }
 
+Map<String, dynamic> _workSummary(
+  String id, {
+  String title = 'Artwork',
+  String userId = '77',
+  String userName = 'Painter',
+  int xRestrict = 0,
+  int aiType = 1,
+}) => {
+  'id': id,
+  'title': title,
+  'userId': userId,
+  'userName': userName,
+  'xRestrict': xRestrict,
+  'aiType': aiType,
+  'pageCount': 1,
+  'url': 'https://i.pximg.net/c/250x250_80_a2/img-master/img/${id}_p0.jpg',
+  'urls': {
+    'thumb': 'https://i.pximg.net/c/250x250_80_a2/img-master/img/${id}_p0.jpg',
+    'regular': 'https://i.pximg.net/img-master/img/${id}_p0_master1200.jpg',
+    'original': 'https://i.pximg.net/img-original/img/${id}_p0.png',
+  },
+  'tags': ['original', 'sky'],
+};
+
 void main() {
   final dir = Platform.environment['WOWGALLERY_EXAMPLE'];
   if (dir == null || dir.isEmpty) {
@@ -329,4 +353,152 @@ void main() {
       'https://i.pximg.net/user-profile/img/88_170.jpg',
     );
   });
+  test('public collections and Pixivision articles work cleanly without sending Cookie', () async {
+    const runtime = PluginRuntime();
+    final h = _PixivHarness()..login();
+
+    h.handlers['www.pixiv.net/ajax/user/77/profile/all'] = (req) {
+      expect((req['headers'] as Map).keys.map((k)=>k.toString().toLowerCase()), isNot(contains(anyOf('cookie','authorization'))));
+      return {
+        'status': 200,
+        'data': {'error': false, 'body': {'collectionIds': ['555']}},
+      };
+    };
+    h.handlers['www.pixiv.net/ajax/user/77/profile/collections'] = (req) {
+      expect((req['headers'] as Map).keys.map((k)=>k.toString().toLowerCase()), isNot(contains(anyOf('cookie','authorization'))));
+      return {
+        'status': 200,
+        'data': {
+          'error': false,
+          'body': {
+            'works': [
+              {'id': '555', 'title': 'Curated Set', 'userId': '77', 'userName': 'Curator'},
+            ],
+          },
+        },
+      };
+    };
+    h.handlers['www.pixiv.net/ajax/collection/555'] = (req) {
+      expect((req['headers'] as Map).keys.map((k)=>k.toString().toLowerCase()), isNot(contains(anyOf('cookie','authorization'))));
+      return {
+        'status': 200,
+        'data': {
+          'error': false,
+          'body': {
+            'data': {
+              'userCollections': {
+                '555': {
+                  'id': '555',
+                  'title': 'Curated Set',
+                  'status': 'public',
+                  'xRestrict': 0,
+                  'userId': '77',
+                  'userName': 'Curator',
+                },
+              },
+              'detail': {
+                'tiles': [
+                  {
+                    'id': 't1',
+                    'type': 'Work',
+                    'workType': 'illust',
+                    'workId': '2001',
+                    'status': 'Active',
+                    'xRestrict': 0,
+                    'layout': {'position': {'x': 0, 'y': 0}},
+                  },
+                ],
+              },
+            },
+            'thumbnails': {
+              'illust': [_workSummary('2001')],
+            },
+          },
+        },
+      };
+    };
+    h.handlers['app-api.pixiv.net/v1/spotlight/articles'] = (req) {
+      return {
+        'status':200,
+        'data':{'spotlight_articles':[
+          {'id':9999,'pure_title':'Winter Art','thumbnail':'https://i.pximg.net/c/1200x630/img-original/9999.png','article_url':'https://www.pixivision.net/zh/a/9999'},
+        ]},
+      };
+    };
+    h.handlers['www.pixivision.net/zh/a/9999'] = (req) {
+      final headers=Map.from(req['headers']??{});
+      expect(headers.keys.map((key)=>key.toString().toLowerCase()),isNot(contains(anyOf('cookie','authorization'))));
+      expect((req['headers'] as Map).keys.map((k)=>k.toString().toLowerCase()), isNot(contains(anyOf('cookie','authorization'))));
+      return {
+        'status': 200,
+        'data': '''
+          <article>
+            <h1 class="am__title">Winter Art</h1>
+            <time class="am__sub-info__date" datetime="2026-12-01"></time>
+            <div class="am__body">
+              <div class="_feature-article-body__paragraph"><div class="fab__paragraph"><p>Intro text</p></div></div>
+              <div class="am__work">
+                <div class="am__work__title"><a href="https://www.pixiv.net/artworks/2001">Snow</a></div>
+                <img class="am__work__illust" src="https://i.pximg.net/img-master/2001.jpg" />
+                <div class="am__work__user-name"><a href="https://www.pixiv.net/users/77">Painter</a></div>
+                <img class="am__work__uesr-icon" src="https://i.pximg.net/user/77.jpg" />
+              </div>
+            </div>
+          </article>
+        ''',
+      };
+    };
+
+    final cc = Map<String, dynamic>.from(
+      await runtime.execute(
+        source: sourceFile.readAsStringSync(),
+        request: {'operation': 'creatorCollections', 'parameters': {'id': '77'}},
+        host: h.host,
+      ) as Map,
+    );
+    expect((cc['records'] as List).single['id'], '555');
+
+    // Search with collection URL routes directly to pixivCollection.
+    final col = Map<String, dynamic>.from(
+      await runtime.execute(
+        source: sourceFile.readAsStringSync(),
+        request: {
+          'operation': 'search',
+          'parameters': {'query': 'https://www.pixiv.net/collections/555'},
+        },
+        host: h.host,
+      ) as Map,
+    );
+    expect((col['records'] as List), hasLength(2));
+    expect((col['records'] as List)[1]['contentType'], 'work');
+
+    final articles = Map<String, dynamic>.from(
+      await runtime.execute(
+        source: sourceFile.readAsStringSync(),
+        request: {'operation': 'articles'},
+        host: h.host,
+      ) as Map,
+    );
+    final artRec = (articles['records'] as List).single as Map;
+    expect(artRec['id'], '9999');
+    expect(artRec['coverUrl'], 'https://i.pximg.net/c/1200x630/img-original/9999.png');
+    expect(
+      (artRec['coverResource'] as Map)['headers'],
+      {'Referer': 'https://app-api.pixiv.net/'},
+    );
+
+    final article = Map<String, dynamic>.from(
+      await runtime.execute(
+        source: sourceFile.readAsStringSync(),
+        request: {
+          'operation': 'article',
+          'parameters': {'id': '9999', 'url': 'https://www.pixivision.net/zh/a/9999'},
+        },
+        host: h.host,
+      ) as Map,
+    );
+    expect((article['article'] as Map)['title'], 'Winter Art');
+    expect((article['items'] as List).single['id'], '2001');
+  });
+
 }

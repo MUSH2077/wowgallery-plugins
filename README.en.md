@@ -28,10 +28,10 @@ Opt in to the [signed team catalog](https://github.com/MUSH2077/wowgallery-plugi
 | [TinEye](plugins/tineye/) | Look up images with a personal API key | [Manifest](plugins/tineye/manifest.json) · [Provenance](provenance/tineye.md) |
 | [Lenso](plugins/lenso/) | Find duplicates, similar images and related results | [Manifest](plugins/lenso/manifest.json) · [Provenance](provenance/lenso.md) |
 | [Yandex](plugins/yandex/) | Search by image with a personal cloud project | [Manifest](plugins/yandex/manifest.json) · [Provenance](provenance/yandex.md) |
-| [Danbooru Read](plugins/danbooru-read/) | Browse public images in read-only mode | [Manifest](plugins/danbooru-read/manifest.json) · [Provenance](provenance/danbooru-read.md) |
-| [Pixiv Web](plugins/pixiv-web/) | Browse illustrations, rankings and artists through the web interface | [Manifest](plugins/pixiv-web/manifest.json) · [Provenance](provenance/pixiv-web.md) |
 | [Pixiv](plugins/pixiv/) | Browse illustrations and works by artist | [Manifest](plugins/pixiv/manifest.json) · [Provenance](provenance/pixiv.md) |
 | [Bilibili](plugins/bilibili/) | Browse and play videos | [Manifest](plugins/bilibili/manifest.json) · [Provenance](provenance/bilibili.md) |
+
+Support for [Pixiv Web](provenance/pixiv-web.md) and [Danbooru Read](provenance/danbooru-read.md) has ended. Existing instances are not converted. Install Pixiv separately and sign in again. Full Danbooru has different permissions and requires a separate choice.
 
 Image search can send the selected image to an external service. Check the destination and usage rights before submitting. TinEye and Lenso send the image again when you request another page. Never include personal credentials in a contribution.
 
