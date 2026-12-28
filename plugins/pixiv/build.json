@@ -4,6 +4,7 @@
   "parts": [
     "@adapter",
     "implementation.dart",
+    "cards.dart",
     "entry.dart",
     "collections.dart"
   ]

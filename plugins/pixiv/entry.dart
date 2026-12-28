@@ -21,6 +21,12 @@ String? pixivMirrorUrl(String? raw) {
   return uri.replace(host: mirror).toString();
 }
 Map<String, dynamic> pluginDescription() => {
+  'performance':{
+    'cacheValidatedDescription':true,
+    'coalesceReadOperations':['browse','search','creator','creatorWorks','creatorBookmarks',
+      'related','followingCreators','recommendedCreators','getWork','resolveMedia','comments'],
+    'reuseImagePreviews':true, 'parallelCreatorWorks':true, 'visibleThumbnails':4,
+  },
   'creatorIntegration':{'inputs':[
     {'type':'creator','kind':'numeric'},
     {'type':'creator','kind':'url','hosts':['pixiv.net','www.pixiv.net'],'pathMarker':'users'},
@@ -53,7 +59,7 @@ Map<String, dynamic> pluginDescription() => {
     {'id':'home','label':'推荐', 'labelKey':'rRecommended1214','icon':'home','entries':['home','manga','recommendedCreators']},
     {'id':'discover','label':'发现', 'labelKey':'rDiscover889','icon':'discover','entries':['ranking','trendingTags','articles']},
     {'id':'following','section':'activity','label':'关注新作', 'labelKey':'rFollowingFeed926','icon':'following','entries':['following','watchlist']},
-    {'id':'followingCreators','section':'activity','label':'关注用户', 'labelKey':'rFollowUser927','icon':'people','entries':['followingCreators']},
+    {'id':'followingCreators','section':'personal','label':'关注用户', 'labelKey':'rFollowUser927','icon':'people','entries':['followingCreators']},
     {'id':'favorites','section':'personal','label':'收藏', 'labelKey':'rFavorite449','icon':'favorites','entries':['favorites','bookmarkTags']},
     {'id':'settings','label':'设置', 'labelKey':'rSettings433','icon':'settings','kind':'settings'}]},
   'browseSpecs': pixivBrowseSpecs(false),
@@ -205,7 +211,7 @@ Future<dynamic> pixivExtended(Map request) async {
       return pixivCollectionFailure('collectionInvalidInput', 'input');
     }
   }
-  const supported = ['describe','browse','search','getWork','creator','creatorBookmarks','followingCreators','recommendedCreators',
+  const supported = ['describe','browse','search','getWork','creator','creatorWorks','related','creatorBookmarks','followingCreators','recommendedCreators',
     'bookmarkInfo','bookmarkTags','favorite','editFavorite','follow','followInfo','editFollow','sendComment','watchlist','watchSeries','series','searchSuggestions','trendingTags','articles','article','resolveMedia'];
   if (!supported.contains(op)) return null;
   final values = await hostCall('credentials', {});
@@ -326,6 +332,18 @@ Future<dynamic> pixivExtended(Map request) async {
     final response = await adapter._get(credentials:credentials,path:'/v1/trending-tags/illust',queryParameters:{'filter':'for_android'});
     return {'tags':(response.data?['trend_tags'] ?? []).map((v) => {'name':v['tag'],'translatedName':v['translated_name'],if (v['illust'] is Map) 'work':workJson(adapter._illustToRemoteWork(v['illust']))}).toList()};
   }
+  if (op == 'creatorWorks' || op == 'related') {
+    final creator = op == 'creatorWorks';
+    final query = <String,dynamic>{'filter':'for_android'};
+    if (creator) {
+      query['user_id'] = PixivRemoteAdapter.pixivUserIdFrom(id) ?? id.trim();
+      query['type'] = p['type'] == 'manga' ? 'manga' : 'illust';
+    } else {
+      query['illust_id'] = id;
+    }
+    return pixivWorkPage(adapter, credentials,
+      creator ? '/v1/user/illusts' : '/v2/illust/related', query, cursor);
+  }
   if (op == 'browse' || op == 'search' || op == 'creatorBookmarks') {
     final entry = '${p['entry'] ?? 'home'}';
     var path = '/v1/illust/recommended';
@@ -338,7 +356,10 @@ Future<dynamic> pixivExtended(Map request) async {
         return {'creators':creator == null ? [] : [creatorJson(creator)]};
       }
       final workId = p['inputMode'] == 'keyword' ? null : PixivRemoteAdapter.pixivWorkIdFrom('${p['query'] ?? ''}');
-      if (workId != null) return pageJson(RemoteSearchPage(items:[await adapter.getWork(id:workId,credentials:credentials)],cursor:const RemotePageCursor(page:1)));
+      if (workId != null) {
+        final work = await adapter.getWork(id:workId,credentials:credentials);
+        return {'items':[workJson(work)], 'cursor':null};
+      }
       final rawSort = '${p['sort'] ?? config['defaultSearchSort'] ?? 'date_desc'}';
       final sort = (!premium && p['sort'] == null && rawSort.startsWith('popular_') && rawSort != 'popular_preview') ? 'date_desc' : rawSort;
       if (sort.startsWith('popular_') && sort != 'popular_preview' && !premium) return {'_error':'此排序需要 Pixiv Premium', 'messageKey':'rThisSortingRequiresPixivPremium828','code':'permission'};
@@ -369,7 +390,7 @@ Future<dynamic> pixivExtended(Map request) async {
     } else if (entry == 'following') {
       path = '/v2/illust/follow'; query['restrict'] = ['all','public','private'].contains(p['restrict']) ? p['restrict'] : 'all';
     } else { query['content_type'] = entry == 'manga' ? 'manga' : 'illust'; query['include_ranking_label'] = true; }
-    final result = pageJson(await adapter._getIllustPage(credentials:credentials,path:path,queryParameters:query,cursor:cursor));
+    final result = await pixivWorkPage(adapter,credentials,path,query,cursor);
     final hideAi = config['aiWorkPolicy'] == 'hideAll';
     final hideRestricted = config['hideRestrictedWorks'] == true;
     if ((hideAi || hideRestricted) && result['items'] is List) {
@@ -466,7 +487,7 @@ Future<dynamic> pixivCreatorPage(PixivRemoteAdapter adapter, RemoteCredentials c
   final json = response.data ?? {};
   final previews = json['user_previews'] ?? [];
   final next = adapter._cursor(json,cursor);
-  return {'creators':previews.where((v) => v is Map && v['user'] is Map).map((v) => {...creatorJson(adapter._creatorFromUser(v['user'])), 'previewWorks':(v['illusts'] ?? []).where((work) => work is Map).map((work) => workJson(adapter._illustToRemoteWork(work))).toList()}).toList(),
+  return {'creators':previews.where((v) => v is Map && v['user'] is Map).map((v) => {...creatorJson(adapter._creatorFromUser(v['user'])), 'previewWorks':(v['illusts'] ?? []).where((work) => work is Map).map((work) => pixivCard(work, true)).toList()}).toList(),
     'cursor':next.hasMore ? cursorJson(next) : null};
 }
 

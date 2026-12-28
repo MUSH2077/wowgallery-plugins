@@ -108,7 +108,7 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'pixiv');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.3');
+    expect(manifest.version, '1.6.4');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors']);
     expect(manifest.requiredHostCapabilities, containsAll([
       'http.userConfiguredDomains',
@@ -126,6 +126,12 @@ void main() {
         host: h.host,
       ) as Map,
     );
+    final destinations = (desc['navigation']['destinations'] as List).cast<Map>();
+    expect(destinations.singleWhere((e) => e['id'] == 'followingCreators')['section'], 'personal');
+    expect(destinations.singleWhere((e) => e['id'] == 'favorites')['section'], 'personal');
+    final activity = destinations.singleWhere((e) => e['id'] == 'following');
+    expect(activity['section'], 'activity');
+    expect(activity['entries'], ['following', 'watchlist']);
     final auth = desc['auth'] as Map;
     expect(auth['kind'], 'webview');
     expect(auth['refreshOperation'], 'refreshAuth');
@@ -501,6 +507,64 @@ void main() {
     expect((article['items'] as List).single['id'], '2001');
   });
 
+
+  test('list cards preserve media and policy fields, previews hydrate on open', () async {
+    final source = sourceFile.readAsStringSync();
+    final h = _PixivHarness()..login();
+    final artist = {'id': 73, 'name': 'Artist', 'is_followed': true};
+    final row = {
+      'id': 99778, 'type': 'illust', 'user': artist,
+      'page_count': 3, 'x_restrict': 2, 'illust_ai_type': 2,
+      'tags': [{'name':'cat','translated_name':'猫'}],
+      'total_bookmarks': 100, 'total_view': 240, 'is_bookmarked': true,
+      'meta_pages': [
+        for (final i in [0,1,2])
+          {'image_urls': {'medium':'https://i.pximg.net/$i.jpg',
+            'large':'https://i.pximg.net/$i-large.jpg',
+            'original':'https://i.pximg.net/$i.png'}},
+      ],
+    };
+    for (final path in ['/v1/illust/recommended', '/v1/user/following',
+        '/v1/user/illusts', '/v2/illust/related', '/v1/illust/detail']) {
+      h.handlers[path] = (_) => {'status':200, 'data':{
+        'illusts':[row], 'illust':row,
+        'user_previews':[{'user':artist,'illusts':[row]}],
+        'next_url':'https://app-api.pixiv.net$path?offset=30',
+      }};
+    }
+    Future<Map> read(String op, Map<String,dynamic> parameters, {Map<String,dynamic> config=const {}}) async =>
+        await const PluginRuntime().execute(source:source,request:{
+          'operation':op, 'parameters':parameters, 'config':config,
+        },host:h.host) as Map;
+    for (final op in ['browse','creatorWorks','related']) {
+      final page = await read(op, {'id':'73','type':'manga'});
+      final work = (page['items'] as List).single;
+      expect(page['cursor']['raw'], contains('offset=30'));
+      expect(work['assets'], hasLength(3));
+      expect(work['assets'][2]['originalUrl'], endsWith('/2.png'));
+      expect(work['stats']['bookmarks'], 100);
+      expect(work['creator']['canonicalKey'],'pixiv:73');
+      expect(work['isFavorite'],isTrue);
+      expect(work['tags'][0]['translatedName'],'猫');
+    }
+    for (final config in [{'aiWorkPolicy':'hideAll'},{'hideRestrictedWorks':true}]) {
+      expect((await read('browse',{},config:config))['items'],isEmpty);
+    }
+    final creators = await read('followingCreators',{'restrict':'private'});
+    expect(h.requests.last['query']['restrict'], 'private');
+    final cover = creators['creators'][0]['previewWorks'][0];
+    expect(cover['assets'], hasLength(1));
+    expect(cover['pageCount'],3);
+    expect(cover['mediaComplete'],isFalse);
+    expect(cover['isAiGenerated'],isTrue);
+    expect(cover['rating'],'r18g');
+    expect(cover['tags'][0]['name'],'cat');
+    await read('followingCreators',{'id':'73','restrict':'private'});
+    expect(h.requests.last['query']['restrict'], 'public');
+    expect((await read('getWork',{'id':'99778'}))['assets'],hasLength(3));
+    expect((await read('search',{'query':'99778'}))['items'][0]['assets'],hasLength(3));
+    expect(h.requests,hasLength(9));
+  });
 
   test('creator fields keep order and expose only public profile links', () async {
     final source = sourceFile.readAsStringSync();

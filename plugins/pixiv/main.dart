@@ -1934,6 +1934,102 @@ class PixivRemoteAdapter extends RemoteSourceAdapter {
   }
 }
 
+// Emit wire values directly in the interpreter. Detail, animation and save
+// resolution still use the full adapter. A creator tile only shows one image.
+Future<Map<String,dynamic>> pixivWorkPage(PixivRemoteAdapter adapter,
+    RemoteCredentials credentials, String path, Map<String,dynamic> query,
+    RemotePageCursor? cursor) async {
+  final response = await adapter._get(credentials:credentials,path:path,
+      queryParameters:query,cursor:cursor);
+  final json = response.data ?? {};
+  final next = adapter._cursor(json,cursor);
+  final items = <Map<String,dynamic>>[];
+  final rows = json['illusts'];
+  if (rows is List) {
+    for (final row in rows) {
+      if (row is! Map) continue;
+      final item = pixivCard(row,false);
+      if (item['assets'].isNotEmpty) items.add(item);
+    }
+  }
+  return <String, dynamic>{'items':items,'cursor':next.hasMore ? cursorJson(next) : null};
+}
+
+Map<String,dynamic> pixivCard(Map row, bool preview) {
+  final id = '${row['id'] ?? ''}';
+  final user = row['user'];
+  final series = row['series'];
+  final pages = row['meta_pages'];
+  final multi = pages is List && pages.isNotEmpty;
+  final count = multi ? pages.length : 1;
+  final width = jsInt(row['width']);
+  final height = jsInt(row['height']);
+  final assets = <Map<String,dynamic>>[];
+  final headers = mediaHeaders();
+  for (var i = 0; i < count; i++) {
+    final page = multi ? pages[i] : row;
+    if (page is! Map) continue;
+    final urls = jsMap(page['image_urls']);
+    final medium = pixivMirrorUrl(jsString(urls['medium']));
+    final large = pixivMirrorUrl(jsString(urls['large']));
+    final cover = medium ?? large ?? pixivMirrorUrl(jsString(urls['square_medium']));
+    if (cover == null) continue;
+    final single = multi ? null : jsMap(row['meta_single_page'])['original_image_url'];
+    final original = jsString(single ?? urls['original']) ?? jsString(urls['original_image_url']);
+    assets.add(<String, dynamic>{
+      'id':multi ? '$id-$i' : id, 'kind':row['type'] == 'ugoira' ? 'ugoira' : 'image',
+      'previewUrl':cover, 'mediumUrl':medium, 'largeUrl':large,
+      'originalUrl':pixivMirrorUrl(original), 'width':width, 'height':height,
+      'mimeType':'image/jpeg',
+      'thumbnailResource':<String, dynamic>{'kind':'http','locator':cover,'headers':headers,'mimeType':'image/jpeg'},
+    });
+    if (preview) break;
+  }
+  final tags = <Map<String,dynamic>>[];
+  final rawTags = row['tags'];
+  if (rawTags is List) {
+    for (final tag in rawTags) {
+      if (tag is! Map) continue;
+      final name = jsString(tag['name']);
+      if (name == null) continue;
+      final translated = jsString(tag['translated_name']);
+      tags.add(<String, dynamic>{'name':name,'category':translated,'translatedName':translated});
+    }
+  }
+  final rating = jsInt(row['x_restrict']);
+  return <String, dynamic>{
+    'id':id, 'title':jsString(row['title']) ?? 'Pixiv #$id',
+    'pageUrl':'https://www.pixiv.net/artworks/$id', 'type':row['type'] ?? 'image',
+    'pageCount':row['page_count'] ?? (multi ? count : assets.length),
+    if (preview) 'mediaComplete':false,
+    'assets':assets,'tags':tags,'isFavorite':row['is_bookmarked'] == true,
+    'isAiGenerated':jsInt(row['illust_ai_type']) == 2,
+    'rating':rating == 1 ? 'r18' : rating == 2 ? 'r18g' : null,
+    'creator':user is Map ? pixivCardCreator(user) : null,
+    'postedAt':jsString(row['create_date']),
+    if (!preview) 'description':jsString(row['caption']),
+    if (!preview) 'totalComments':jsInt(row['total_comments']),
+    if (!preview) 'stats':<String, dynamic>{'bookmarks':jsInt(row['total_bookmarks']),'views':jsInt(row['total_view'])},
+    if (!preview && series is Map) 'series':<String, dynamic>{'id':'${series['id'] ?? ''}','title':jsString(series['title']) ?? 'Pixiv 系列'},
+  };
+}
+
+Map<String,dynamic> pixivCardCreator(Map user) {
+  final id = '${user['id'] ?? ''}';
+  final name = jsString(user['name']) ?? jsString(user['account']) ?? id;
+  final url = 'https://www.pixiv.net/users/$id';
+  final images = jsMap(user['profile_image_urls']);
+  final avatar = pixivMirrorUrl(jsImageUrl(images,'medium','px_170x170','px_50x50'));
+  return <String, dynamic>{
+    'id':id,'name':name,'displayName':name,'lookupKey':id,'profileUrl':url,
+    'identity':<String, dynamic>{'namespace':'pixiv','id':id,'verified':user.isNotEmpty && user['fallback'] != true},
+    'canonicalKey':'pixiv:$id','description':jsString(user['comment']),
+    'isFollowed':user['is_followed'] == true,'avatarUrl':avatar,
+    if (avatar != null) 'avatarResource':<String, dynamic>{'kind':'http','locator':avatar,'headers':mediaHeaders()},
+    'accounts':[<String, dynamic>{'sourceId':'pixiv','id':id,'name':name,'lookupKey':id,'url':url}],
+  };
+}
+
 RemoteSourceAdapter createAdapter() => PixivRemoteAdapter();
 Map<String, dynamic> mediaHeaders() => <String, dynamic>{'Referer':'https://app-api.pixiv.net/'};
 
@@ -1957,6 +2053,12 @@ String? pixivMirrorUrl(String? raw) {
   return uri.replace(host: mirror).toString();
 }
 Map<String, dynamic> pluginDescription() => <String, dynamic>{
+  'performance':<String, dynamic>{
+    'cacheValidatedDescription':true,
+    'coalesceReadOperations':['browse','search','creator','creatorWorks','creatorBookmarks',
+      'related','followingCreators','recommendedCreators','getWork','resolveMedia','comments'],
+    'reuseImagePreviews':true, 'parallelCreatorWorks':true, 'visibleThumbnails':4,
+  },
   'creatorIntegration':<String, dynamic>{'inputs':[
     <String, dynamic>{'type':'creator','kind':'numeric'},
     <String, dynamic>{'type':'creator','kind':'url','hosts':['pixiv.net','www.pixiv.net'],'pathMarker':'users'},
@@ -1989,7 +2091,7 @@ Map<String, dynamic> pluginDescription() => <String, dynamic>{
     <String, dynamic>{'id':'home','label':'推荐', 'labelKey':'rRecommended1214','icon':'home','entries':['home','manga','recommendedCreators']},
     <String, dynamic>{'id':'discover','label':'发现', 'labelKey':'rDiscover889','icon':'discover','entries':['ranking','trendingTags','articles']},
     <String, dynamic>{'id':'following','section':'activity','label':'关注新作', 'labelKey':'rFollowingFeed926','icon':'following','entries':['following','watchlist']},
-    <String, dynamic>{'id':'followingCreators','section':'activity','label':'关注用户', 'labelKey':'rFollowUser927','icon':'people','entries':['followingCreators']},
+    <String, dynamic>{'id':'followingCreators','section':'personal','label':'关注用户', 'labelKey':'rFollowUser927','icon':'people','entries':['followingCreators']},
     <String, dynamic>{'id':'favorites','section':'personal','label':'收藏', 'labelKey':'rFavorite449','icon':'favorites','entries':['favorites','bookmarkTags']},
     <String, dynamic>{'id':'settings','label':'设置', 'labelKey':'rSettings433','icon':'settings','kind':'settings'}]},
   'browseSpecs': pixivBrowseSpecs(false),
@@ -2141,7 +2243,7 @@ Future<dynamic> pixivExtended(Map request) async {
       return pixivCollectionFailure('collectionInvalidInput', 'input');
     }
   }
-  const supported = ['describe','browse','search','getWork','creator','creatorBookmarks','followingCreators','recommendedCreators',
+  const supported = ['describe','browse','search','getWork','creator','creatorWorks','related','creatorBookmarks','followingCreators','recommendedCreators',
     'bookmarkInfo','bookmarkTags','favorite','editFavorite','follow','followInfo','editFollow','sendComment','watchlist','watchSeries','series','searchSuggestions','trendingTags','articles','article','resolveMedia'];
   if (!supported.contains(op)) return null;
   final values = await hostCall('credentials', {});
@@ -2262,6 +2364,18 @@ Future<dynamic> pixivExtended(Map request) async {
     final response = await adapter._get(credentials:credentials,path:'/v1/trending-tags/illust',queryParameters:<String, dynamic>{'filter':'for_android'});
     return <String, dynamic>{'tags':(response.data?['trend_tags'] ?? []).map((v) => <String, dynamic>{'name':v['tag'],'translatedName':v['translated_name'],if (v['illust'] is Map) 'work':workJson(adapter._illustToRemoteWork(v['illust']))}).toList()};
   }
+  if (op == 'creatorWorks' || op == 'related') {
+    final creator = op == 'creatorWorks';
+    final query = <String,dynamic>{'filter':'for_android'};
+    if (creator) {
+      query['user_id'] = PixivRemoteAdapter.pixivUserIdFrom(id) ?? id.trim();
+      query['type'] = p['type'] == 'manga' ? 'manga' : 'illust';
+    } else {
+      query['illust_id'] = id;
+    }
+    return pixivWorkPage(adapter, credentials,
+      creator ? '/v1/user/illusts' : '/v2/illust/related', query, cursor);
+  }
   if (op == 'browse' || op == 'search' || op == 'creatorBookmarks') {
     final entry = '${p['entry'] ?? 'home'}';
     var path = '/v1/illust/recommended';
@@ -2274,7 +2388,10 @@ Future<dynamic> pixivExtended(Map request) async {
         return <String, dynamic>{'creators':creator == null ? [] : [creatorJson(creator)]};
       }
       final workId = p['inputMode'] == 'keyword' ? null : PixivRemoteAdapter.pixivWorkIdFrom('${p['query'] ?? ''}');
-      if (workId != null) return pageJson(RemoteSearchPage(items:[await adapter.getWork(id:workId,credentials:credentials)],cursor:const RemotePageCursor(page:1)));
+      if (workId != null) {
+        final work = await adapter.getWork(id:workId,credentials:credentials);
+        return <String, dynamic>{'items':[workJson(work)], 'cursor':null};
+      }
       final rawSort = '${p['sort'] ?? config['defaultSearchSort'] ?? 'date_desc'}';
       final sort = (!premium && p['sort'] == null && rawSort.startsWith('popular_') && rawSort != 'popular_preview') ? 'date_desc' : rawSort;
       if (sort.startsWith('popular_') && sort != 'popular_preview' && !premium) return <String, dynamic>{'_error':'此排序需要 Pixiv Premium', 'messageKey':'rThisSortingRequiresPixivPremium828','code':'permission'};
@@ -2305,7 +2422,7 @@ Future<dynamic> pixivExtended(Map request) async {
     } else if (entry == 'following') {
       path = '/v2/illust/follow'; query['restrict'] = ['all','public','private'].contains(p['restrict']) ? p['restrict'] : 'all';
     } else { query['content_type'] = entry == 'manga' ? 'manga' : 'illust'; query['include_ranking_label'] = true; }
-    final result = pageJson(await adapter._getIllustPage(credentials:credentials,path:path,queryParameters:query,cursor:cursor));
+    final result = await pixivWorkPage(adapter,credentials,path,query,cursor);
     final hideAi = config['aiWorkPolicy'] == 'hideAll';
     final hideRestricted = config['hideRestrictedWorks'] == true;
     if ((hideAi || hideRestricted) && result['items'] is List) {
@@ -2402,7 +2519,7 @@ Future<dynamic> pixivCreatorPage(PixivRemoteAdapter adapter, RemoteCredentials c
   final json = response.data ?? {};
   final previews = json['user_previews'] ?? [];
   final next = adapter._cursor(json,cursor);
-  return <String, dynamic>{'creators':previews.where((v) => v is Map && v['user'] is Map).map((v) => <String, dynamic>{...creatorJson(adapter._creatorFromUser(v['user'])), 'previewWorks':(v['illusts'] ?? []).where((work) => work is Map).map((work) => workJson(adapter._illustToRemoteWork(work))).toList()}).toList(),
+  return <String, dynamic>{'creators':previews.where((v) => v is Map && v['user'] is Map).map((v) => <String, dynamic>{...creatorJson(adapter._creatorFromUser(v['user'])), 'previewWorks':(v['illusts'] ?? []).where((work) => work is Map).map((work) => pixivCard(work, true)).toList()}).toList(),
     'cursor':next.hasMore ? cursorJson(next) : null};
 }
 
