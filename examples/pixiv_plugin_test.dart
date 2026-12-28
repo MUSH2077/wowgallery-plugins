@@ -108,7 +108,7 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'pixiv');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.2');
+    expect(manifest.version, '1.6.3');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors']);
     expect(manifest.requiredHostCapabilities, containsAll([
       'http.userConfiguredDomains',
