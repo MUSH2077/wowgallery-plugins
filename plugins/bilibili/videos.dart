@@ -1250,9 +1250,12 @@ String? biliDashFrameRate(String? value) {
   return denominator == 1 ? '$numerator' : '$numerator/$denominator';
 }
 
+// Unknown CDN flags keep their fallback position. Read only the literal
+// routing flag so signed query bytes are never decoded or rewritten here.
 bool biliDashDirect(Uri uri) =>
     uri.host.startsWith('upos-') && !uri.host.split('.').first.contains('302') &&
-    uri.path.startsWith('/upgcxcode/') && !uri.query.split('&').contains('os=mcdn');
+    uri.path.startsWith('/upgcxcode/') && uri.query.split('&').every((part) =>
+      !part.startsWith('os=') || part == 'os=upos');
 
 // Only a playurl track row can supply a media path, never an HTTP Location.
 // Preserve the entire signed path and query verbatim. Peer hosts and ports

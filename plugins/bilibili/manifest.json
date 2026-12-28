@@ -2,7 +2,7 @@
   "id": "bilibili",
   "name": "哔哩哔哩",
   "nameKey": "title",
-  "version": "1.6.18",
+  "version": "1.6.19",
   "sdkMajor": 1,
   "sdk": {
     "min": "1.24.0",
