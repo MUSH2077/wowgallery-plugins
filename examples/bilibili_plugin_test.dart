@@ -109,7 +109,7 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'bilibili');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.17');
+    expect(manifest.version, '1.6.20');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors', 'communityService']);
     expect(manifest.domains, isNot(contains('txl3.nexitech.cn')));
     expect(manifest.domains, isNot(contains('zz12.yirujs.com')));
@@ -337,5 +337,124 @@ void main() {
     expect(customReqs, hasLength(1));
     expect((customReqs.single['headers'] as Map).keys.map((k) => '$k'.toLowerCase()), isNot(contains('cookie')));
     expect((res['segments'] as List), hasLength(1));
+  });
+
+  test('prepared DASH prefers direct UPOS without rewriting signed fallbacks', () async {
+    const endpoint = '/x/player/wbi/playurl';
+    const videoId = 'BV1xx0000001';
+    final source = sourceFile.readAsStringSync();
+    final expiry = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 7200;
+    final origin = 'https://upos-sz-302.bilivideo.com/upgcxcode/video?deadline=$expiry';
+    final audio = 'https://fixture.bilivideo.com/audio?deadline=$expiry';
+    final fallback = [
+      for (final flag in ['os=mcdn', 'os=%FF', 'os=other', 'os=upos&os=mcdn', 'os=', 'os'])
+        'https://upos-sz-backup.bilivideo.com/upgcxcode/video?deadline=$expiry&$flag',
+    ];
+    for (final suffix in ['', '&os=upos', '&os=upos&os=upos']) {
+      final direct = 'https://upos-sz-direct.bilivideo.cn/upgcxcode/video?signature=a%2Bb%2F&deadline=$expiry$suffix';
+      final harness = _BiliOfflineHarness();
+      harness.replies['/x/web-interface/view'] = {
+        'code': 0,
+        'data': {
+          'bvid': videoId,
+          'aid': 42,
+          'title': 'Playback fixture',
+          'rights': {
+            'download': 1, 'movie': 0, 'pay': 0, 'ugc_pay': 0,
+            'ugc_pay_preview': 0, 'arc_pay': 0, 'free_watch': 0, 'is_stein_gate': 0,
+          },
+          'is_upower_exclusive': false, 'is_upower_play': false,
+          'is_chargeable_season': false, 'is_upower_preview': false,
+          'is_season_display': false,
+          'owner': {'mid': 7, 'name': 'Creator'},
+          'pages': [
+            {'cid': 123, 'page': 1, 'part': 'Part 1', 'duration': 20},
+          ],
+        },
+      };
+      const offsets = {'Initialization': '0-10', 'indexRange': '11-20'};
+      harness.replies[endpoint] = {
+        'code': 0,
+        'data': {
+          'quality': 32,
+          'timelength': 20000,
+          'accept_quality': [32],
+          'dash': {
+            'video': [
+              {
+                'id': 32, 'codecid': 7, 'codecs': 'avc1.64001E',
+                'mimeType': 'video/mp4', 'width': 852, 'height': 480,
+                'bandwidth': 681471, 'frameRate': '24', 'SegmentBase': offsets,
+                'baseUrl': origin, 'backupUrl': [...fallback, direct],
+              },
+            ],
+            'audio': [
+              {
+                'id': 30280, 'codecs': 'mp4a.40.2', 'mimeType': 'audio/mp4',
+                'bandwidth': 192000, 'SegmentBase': offsets, 'baseUrl': audio,
+              },
+            ],
+          },
+        },
+      };
+      final result = await const PluginRuntime().execute(
+        source: source,
+        request: {
+          'instanceId': 'bilibili.one',
+          'operation': 'mediaFormats',
+          'parameters': {
+            'workId': 'video:$videoId', 'assetId': '123', 'preparePlayback': true,
+          },
+          'config': const {},
+        },
+        host: harness.host,
+      ) as Map;
+      expect(result['_error'], isNull);
+      expect(result['preparedPlayback'], isA<Map>(), reason: 'ordinary video requires a usable DASH pair');
+      final prepared = result['preparedPlayback'] as Map;
+      final video = prepared['video'] as Map;
+      expect(video['resource']['locator'], direct);
+      expect((video['backupResources'] as List).map((item) => item['locator']), [origin, ...fallback]);
+      expect(prepared['audio']['resource']['locator'], audio);
+      expect(harness.requests.where((r) => Uri.parse(r['url']).path == endpoint), hasLength(1));
+    }
+  });
+
+  test('popular feeds keep first valid video and use their own cursor rules', () async {
+    final source = sourceFile.readAsStringSync();
+    final paths = {
+      'ranking': 'ranking/v2',
+      'weekly': 'popular/series/one',
+      'precious': 'popular/precious',
+      'all': 'popular',
+    };
+    for (final entry in paths.entries) {
+      final h = _BiliOfflineHarness();
+      final path = '/x/web-interface/${entry.value}';
+      Future<Map> browse(Object rows) async {
+        h.replies[path] = {'code': 0, 'data': {'list': rows}};
+        return await const PluginRuntime().execute(
+          source: source,
+          request: {
+            'operation': 'browse',
+            'parameters': {
+              'entry': 'popular',
+              'popularKind': entry.key,
+              if (entry.key == 'weekly') 'cursor': {'number': 3},
+            },
+          },
+          host: h.host,
+        ) as Map;
+      }
+      final video = {'aid': 1, 'bvid': 'BV1xx0000001', 'title': 'first'};
+      final page = await browse([{}, video, {...video, 'title': 'duplicate'}]);
+      expect((page['items'] as List).single['title'], 'first');
+      expect(page['cursor'], switch (entry.key) {
+        'weekly' => {'number': 2},
+        'all' => {'page': 2},
+        _ => null,
+      });
+      expect((await browse('invalid'))['_error'], isNotNull);
+    }
   });
 }

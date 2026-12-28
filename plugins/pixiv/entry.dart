@@ -258,12 +258,24 @@ Future<dynamic> pixivExtended(Map request) async {
     final creator = creatorJson(adapter._creatorFromUser(jsMap(response.data?['user']),profile:profile));
     creator['statistics'] = [for (final entry in {'totalWorks':'作品','totalManga':'漫画','totalBookmarks':'收藏','totalFollowing':'关注'}.entries)
       {'key':entry.key,'label':entry.value,'labelKey':pluginTextKey(entry.value),'value':creator[entry.key] ?? '-'}];
-    creator['profileFields'] = [
+    final profileLabels = {
+      'webpage': '网站', 'gender': '性别', 'birth': '生日', 'region': '地区',
+      'job': '职业', 'twitter_account': 'X 账号', 'twitter_url': 'X', 'pawoo_url': 'Pawoo',
+    };
+    final fields = <Map>[
       {'label':'作者 ID', 'labelKey':'rCreatorId696','value':id},
-      for (final key in ['webpage','gender','birth','region','job','twitter_account','twitter_url','pawoo_url'])
-        if (profile[key] != null && '${profile[key]}'.isNotEmpty && (key != 'pawoo_url' || jsMap(response.data?['profile_publicity'])['pawoo'] == true))
-          {'label':{'webpage':'网站','gender':'性别','birth':'生日','region':'地区','job':'职业','twitter_account':'X 账号','twitter_url':'X','pawoo_url':'Pawoo'}[key], 'labelKey':pluginTextKey({'webpage':'网站','gender':'性别','birth':'生日','region':'地区','job':'职业','twitter_account':'X 账号','twitter_url':'X','pawoo_url':'Pawoo'}[key] ?? ''), 'value':'${profile[key]}', if (['webpage','twitter_url','pawoo_url'].contains(key)) 'url':profile[key]}
     ];
+    for (final entry in profileLabels.entries) {
+      final key = entry.key;
+      final value = profile[key];
+      if (value == null || '$value'.isEmpty) continue;
+      if (key == 'pawoo_url' && jsMap(response.data?['profile_publicity'])['pawoo'] != true) continue;
+      fields.add({
+        'label': entry.value, 'labelKey': pluginTextKey(entry.value), 'value': '$value',
+        if (['webpage','twitter_url','pawoo_url'].contains(key)) 'url': value,
+      });
+    }
+    creator['profileFields'] = fields;
     creator['mediaActions'] = {'avatar':{'workId':'creator-avatar-$id','assetId':'creator-avatar'},'background':{'workId':'creator-background-$id','assetId':'creator-background'}};
     creator['pages'] = [
       {'operation':'creatorWorks','label':'作品', 'labelKey':'rWork686','parameters':{'type':'illust'},'variants':[{'label':'插画', 'labelKey':'rIllustrations778','parameters':{'type':'illust'}},{'label':'漫画', 'labelKey':'rManga998','parameters':{'type':'manga'}}]},

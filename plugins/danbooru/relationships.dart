@@ -262,10 +262,13 @@ Future<Map<String, dynamic>> dbPostPools(String input, Map parameters) async {
       'protocol',
       messageKey: 'relationshipPoolOrderInvalid',
     );
+  // Preserve the cursor's original order and duplicate IDs. Index only
+  // for membership checks against the incoming page.
+  final known = seen.toSet();
   final fresh = <Map<String, dynamic>>[];
   for (final pool in rows) {
     final poolId = dbRelationshipId(pool['id']);
-    if (!seen.contains(poolId)) {
+    if (known.add(poolId)) {
       seen.add(poolId);
       fresh.add(pool);
     }

@@ -2187,12 +2187,24 @@ Future<dynamic> pixivExtended(Map request) async {
     final creator = creatorJson(adapter._creatorFromUser(jsMap(response.data?['user']),profile:profile));
     creator['statistics'] = [for (final entry in <String, dynamic>{'totalWorks':'作品','totalManga':'漫画','totalBookmarks':'收藏','totalFollowing':'关注'}.entries)
       <String, dynamic>{'key':entry.key,'label':entry.value,'labelKey':pluginTextKey(entry.value),'value':creator[entry.key] ?? '-'}];
-    creator['profileFields'] = [
+    final profileLabels = <String, dynamic>{
+      'webpage': '网站', 'gender': '性别', 'birth': '生日', 'region': '地区',
+      'job': '职业', 'twitter_account': 'X 账号', 'twitter_url': 'X', 'pawoo_url': 'Pawoo',
+    };
+    final fields = <Map>[
       <String, dynamic>{'label':'作者 ID', 'labelKey':'rCreatorId696','value':id},
-      for (final key in ['webpage','gender','birth','region','job','twitter_account','twitter_url','pawoo_url'])
-        if (profile[key] != null && '${profile[key]}'.isNotEmpty && (key != 'pawoo_url' || jsMap(response.data?['profile_publicity'])['pawoo'] == true))
-          <String, dynamic>{'label':<String, dynamic>{'webpage':'网站','gender':'性别','birth':'生日','region':'地区','job':'职业','twitter_account':'X 账号','twitter_url':'X','pawoo_url':'Pawoo'}[key], 'labelKey':pluginTextKey(<String, dynamic>{'webpage':'网站','gender':'性别','birth':'生日','region':'地区','job':'职业','twitter_account':'X 账号','twitter_url':'X','pawoo_url':'Pawoo'}[key] ?? ''), 'value':'${profile[key]}', if (['webpage','twitter_url','pawoo_url'].contains(key)) 'url':profile[key]}
     ];
+    for (final entry in profileLabels.entries) {
+      final key = entry.key;
+      final value = profile[key];
+      if (value == null || '$value'.isEmpty) continue;
+      if (key == 'pawoo_url' && jsMap(response.data?['profile_publicity'])['pawoo'] != true) continue;
+      fields.add(<String, dynamic>{
+        'label': entry.value, 'labelKey': pluginTextKey(entry.value), 'value': '$value',
+        if (['webpage','twitter_url','pawoo_url'].contains(key)) 'url': value,
+      });
+    }
+    creator['profileFields'] = fields;
     creator['mediaActions'] = <String, dynamic>{'avatar':<String, dynamic>{'workId':'creator-avatar-$id','assetId':'creator-avatar'},'background':<String, dynamic>{'workId':'creator-background-$id','assetId':'creator-background'}};
     creator['pages'] = [
       <String, dynamic>{'operation':'creatorWorks','label':'作品', 'labelKey':'rWork686','parameters':<String, dynamic>{'type':'illust'},'variants':[<String, dynamic>{'label':'插画', 'labelKey':'rIllustrations778','parameters':<String, dynamic>{'type':'illust'}},<String, dynamic>{'label':'漫画', 'labelKey':'rManga998','parameters':<String, dynamic>{'type':'manga'}}]},

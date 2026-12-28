@@ -2801,10 +2801,13 @@ Future<Map<String, dynamic>> dbPostPools(String input, Map parameters) async {
       'protocol',
       messageKey: 'relationshipPoolOrderInvalid',
     );
+  // Preserve the cursor's original order and duplicate IDs. Index only
+  // for membership checks against the incoming page.
+  final known = seen.toSet();
   final fresh = <Map<String, dynamic>>[];
   for (final pool in rows) {
     final poolId = dbRelationshipId(pool['id']);
-    if (!seen.contains(poolId)) {
+    if (known.add(poolId)) {
       seen.add(poolId);
       fresh.add(pool);
     }
@@ -3003,7 +3006,7 @@ Future<Map<String, dynamic>> dbTagRelations(
     ),
   );
   final tags = <Map<String, dynamic>>[];
-  final seen = <String>[];
+  final seen = <String>{};
   for (final row in rows) {
     // Do not trust filtering alone, and never present inactive rows as valid.
     if (row['status'] != 'active' || row[field] != selected) continue;
@@ -3012,8 +3015,7 @@ Future<Map<String, dynamic>> dbTagRelations(
     if (name is! String || name.isEmpty || RegExp(r'\s').hasMatch(name)) {
       throw DbFailure('标签关系数据无效', 'protocol', messageKey: 'tagRelationInvalid');
     }
-    if (name != selected && !seen.contains(name)) {
-      seen.add(name);
+    if (name != selected && seen.add(name)) {
       tags.add(<String, dynamic>{'name': name});
     }
   }
