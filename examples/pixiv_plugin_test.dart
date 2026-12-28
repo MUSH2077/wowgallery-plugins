@@ -1,4 +1,4 @@
-// Offline regression suite for plugins/pixiv 1.6.2 (built-in WebView PKCE + mediaMirrors).
+// Offline regression suite for plugins/pixiv (built-in WebView PKCE + mediaMirrors).
 // Set WOWGALLERY_EXAMPLE to the absolute path of plugins/pixiv.
 // Only synthetic host calls are accepted; zero live network requests and zero real account credentials.
 import 'dart:convert';

@@ -1334,6 +1334,8 @@ class PixivRemoteAdapter extends RemoteSourceAdapter {
   Future<RemoteWork> getWork({
     required String id,
     required RemoteCredentials credentials,
+    bool includeAnimation = true,
+    String? requestedAssetId,
   }) async {
     if (!credentials.hasPixivOAuth) return _fallbackWorkFromId(id);
     try {
@@ -1345,7 +1347,12 @@ class PixivRemoteAdapter extends RemoteSourceAdapter {
       final illust = response.data?['illust'];
       if (illust is! Map) return _fallbackWorkFromId(id);
       final work = _illustToRemoteWork(illust);
-      if (jsString(illust['type']) != 'ugoira') return work;
+      // The poster and tags are already in the detail response. Only a full
+      // work or its animation needs the extra frame list and archive URL.
+      if (!includeAnimation || jsString(illust['type']) != 'ugoira') return work;
+      if (requestedAssetId != null &&
+          requestedAssetId != 'animation' &&
+          requestedAssetId != '${work.id}-ugoira') return work;
       try {
         final animation = await _ugoiraMetadata(
           id: id,
@@ -2223,8 +2230,12 @@ Future<dynamic> pixivExtended(Map request) async {
       if (url == null || url.isEmpty) return <String, dynamic>{'_error':'作者没有此图片', 'messageKey':'rCreatorHasNoSuchImage1405','code':'media'};
       return <String, dynamic>{'kind':'http','locator':url,'headers':mediaHeaders(),'mimeType':'image/jpeg'};
     }
-    final work = await adapter.getWork(id:'${p['workId']}',credentials:credentials);
-    if (work.animation != null && (id == 'animation' || id == '${work.id}-ugoira' || p['quality'] == 'animation')) {
+    final work = await adapter.getWork(
+      id:'${p['workId']}',
+      credentials:credentials,
+      requestedAssetId:p['quality'] == 'animation' ? null : id,
+    );
+    if (work.animation != null) {
       return <String, dynamic>{'kind':'http','quality':'animation','locator':pixivMirrorUrl(work.animation!.archiveUrl),
         'mimeType':'application/zip','headers':mediaHeaders()};
     }
@@ -2362,7 +2373,7 @@ Future<dynamic> pixivExtended(Map request) async {
       data['restrict'] = p.containsKey('restrict') ? restrict : p.containsKey('private') ? (p['private'] == true ? 'private' : 'public') : config['privateBookmark'] == true ? 'private' : 'public';
       final tags = '${p['tags'] ?? config['defaultBookmarkTags'] ?? ''}'.split(RegExp('[,，\n]')).map((v) => v.trim()).where((v) => v.isNotEmpty).toList();
       if (op == 'favorite' && config['bookmarkWithWorkTags'] == true) {
-        final work = await adapter.getWork(id:id,credentials:credentials);
+        final work = await adapter.getWork(id:id,credentials:credentials,includeAnimation:false);
         for (final tag in work.tags) { if (!tags.contains(tag.name)) tags.add(tag.name); }
       }
       if (op == 'editFavorite' || tags.isNotEmpty) data['tags[]'] = tags.isEmpty ? '' : tags;

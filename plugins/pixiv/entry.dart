@@ -294,8 +294,12 @@ Future<dynamic> pixivExtended(Map request) async {
       if (url == null || url.isEmpty) return {'_error':'作者没有此图片', 'messageKey':'rCreatorHasNoSuchImage1405','code':'media'};
       return {'kind':'http','locator':url,'headers':mediaHeaders(),'mimeType':'image/jpeg'};
     }
-    final work = await adapter.getWork(id:'${p['workId']}',credentials:credentials);
-    if (work.animation != null && (id == 'animation' || id == '${work.id}-ugoira' || p['quality'] == 'animation')) {
+    final work = await adapter.getWork(
+      id:'${p['workId']}',
+      credentials:credentials,
+      requestedAssetId:p['quality'] == 'animation' ? null : id,
+    );
+    if (work.animation != null) {
       return {'kind':'http','quality':'animation','locator':pixivMirrorUrl(work.animation!.archiveUrl),
         'mimeType':'application/zip','headers':mediaHeaders()};
     }
@@ -433,7 +437,7 @@ Future<dynamic> pixivExtended(Map request) async {
       data['restrict'] = p.containsKey('restrict') ? restrict : p.containsKey('private') ? (p['private'] == true ? 'private' : 'public') : config['privateBookmark'] == true ? 'private' : 'public';
       final tags = '${p['tags'] ?? config['defaultBookmarkTags'] ?? ''}'.split(RegExp('[,，\n]')).map((v) => v.trim()).where((v) => v.isNotEmpty).toList();
       if (op == 'favorite' && config['bookmarkWithWorkTags'] == true) {
-        final work = await adapter.getWork(id:id,credentials:credentials);
+        final work = await adapter.getWork(id:id,credentials:credentials,includeAnimation:false);
         for (final tag in work.tags) { if (!tags.contains(tag.name)) tags.add(tag.name); }
       }
       if (op == 'editFavorite' || tags.isNotEmpty) data['tags[]'] = tags.isEmpty ? '' : tags;

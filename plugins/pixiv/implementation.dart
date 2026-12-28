@@ -257,6 +257,8 @@ class PixivRemoteAdapter extends RemoteSourceAdapter {
   Future<RemoteWork> getWork({
     required String id,
     required RemoteCredentials credentials,
+    bool includeAnimation = true,
+    String? requestedAssetId,
   }) async {
     if (!credentials.hasPixivOAuth) return _fallbackWorkFromId(id);
     try {
@@ -268,7 +270,12 @@ class PixivRemoteAdapter extends RemoteSourceAdapter {
       final illust = response.data?['illust'];
       if (illust is! Map<String, dynamic>) return _fallbackWorkFromId(id);
       final work = _illustToRemoteWork(illust);
-      if (jsString(illust['type']) != 'ugoira') return work;
+      // The poster and tags are already in the detail response. Only a full
+      // work or its animation needs the extra frame list and archive URL.
+      if (!includeAnimation || jsString(illust['type']) != 'ugoira') return work;
+      if (requestedAssetId != null &&
+          requestedAssetId != 'animation' &&
+          requestedAssetId != '${work.id}-ugoira') return work;
       try {
         final animation = await _ugoiraMetadata(
           id: id,
