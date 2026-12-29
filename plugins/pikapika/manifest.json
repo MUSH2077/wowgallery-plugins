@@ -1,0 +1,105 @@
+{
+  "id": "pikapika",
+  "name": "PikaPika",
+  "nameKey": "name",
+  "version": "0.1.4",
+  "sdkMajor": 1,
+  "sdk": {
+    "min": "1.24.0",
+    "maxExclusive": "2.0.0"
+  },
+  "publisher": "wowgallery.sites",
+  "entry": "main.dart",
+  "category": "online",
+  "permissions": [
+    "http",
+    "auth",
+    "secrets"
+  ],
+  "domains": [
+    "manhuabika.com",
+    "picaapi.picacomic.com",
+    "*.picacomic.com",
+    "*.picacomic.net"
+  ],
+  "requiredHostCapabilities": [
+    "media.image",
+    "media.summary",
+    "http.redirectPolicy",
+    "auth.atomicSession",
+    "auth.methods",
+    "search.urlQueries"
+  ],
+  "branding": {
+    "color": "#EC477D",
+    "light": {
+      "foreground": "#AC134F",
+      "background": "#FFE2EE"
+    },
+    "dark": {
+      "foreground": "#FF96BD",
+      "background": "#4DA0154E"
+    }
+  },
+  "i18n": {
+    "defaultLocale": "zh-Hans",
+    "locales": {
+      "zh-Hans": {
+        "name": "PikaPika",
+        "latest": "最新漫画",
+        "settings": "设置",
+        "works": "漫画",
+        "search": "按标题、作者或标签搜索",
+        "signIn": "登录 PikaPika",
+        "webLogin": "网页版登录与阅读",
+        "apiLogin": "用户名和密码登录（需应用授权）",
+        "browseQueryGroup": "搜索条件",
+        "browseLoadedGroup": "已加载",
+        "auth": "请在「账号与授权」登录哔咔。",
+        "content": "没有找到可读取的漫画内容，请检查站点页面或访问权限",
+        "rate": "已达站点访问上限，请稍后重试",
+        "challenge": "站点要求在浏览器中验证",
+        "network": "站点暂时不可用",
+        "query": "无效的漫画或章节引用",
+        "unsupported": "不支持该操作",
+        "chapter": "正文",
+        "limit": "目录超出单次读取范围，未返回不完整的章节",
+        "email": "用户名或邮箱",
+        "password": "密码",
+        "key": "获授权的 API Key",
+        "secret": "获授权的签名密钥",
+        "setup": "原生功能需要应用授权。请在「连接与目录」保存已获授权的 API Key 和签名密钥。只有个人账号可选「网页版登录与阅读」。",
+        "expired": "哔咔会话已失效，请重新登录。",
+        "loginFailed": "登录失败，请检查用户名或邮箱、密码和应用授权。"
+      },
+      "en": {
+        "name": "PikaPika",
+        "latest": "Latest manga",
+        "settings": "Settings",
+        "works": "Manga",
+        "search": "Search by title, creator or tag",
+        "signIn": "Sign in to PikaPika",
+        "webLogin": "Sign in and read on the web",
+        "apiLogin": "Sign in with password (requires app access)",
+        "browseQueryGroup": "Search filters",
+        "browseLoadedGroup": "Loaded items",
+        "auth": "Sign in to PikaPika in Account and authorization.",
+        "content": "No readable manga found. Check the page or access permissions.",
+        "rate": "Request limit reached. Try again later.",
+        "challenge": "Browser verification required",
+        "network": "Site unavailable",
+        "query": "Invalid manga or chapter reference",
+        "unsupported": "Unsupported operation",
+        "chapter": "Read",
+        "limit": "Too many pages to load safely. No partial chapter was returned.",
+        "email": "Username or email",
+        "password": "Password",
+        "key": "Authorized API key",
+        "secret": "Authorized signing key",
+        "setup": "Native access requires an authorized API key and signing key in Connection and directory. With a personal account alone, choose the web reader.",
+        "expired": "Your PikaPika session has expired. Please sign in again.",
+        "loginFailed": "Sign-in failed. Check the username or email, password and app access."
+      }
+    }
+  }
+}

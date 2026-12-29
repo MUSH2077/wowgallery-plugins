@@ -1,0 +1,248 @@
+const site = 'https://18comic.ink';
+const loginPage = 'https://18comic.ink/login';
+const cookieNames = [
+  'AVS',
+  'remember_id',
+  'remember',
+  'remember_token',
+  'PHPSESSID',
+];
+const imageHosts = [
+  '18comic.ink',
+  'jmdanjonproxy.vip',
+  'jmdanjonproxy.xyz',
+  'jmapiproxy1.cc',
+  'jmapiproxy2.cc',
+  'jmapiproxy3.cc',
+  'www.cdnutc.club',
+  'www.cdnutc.cc',
+  'www.cdngwc.net',
+  'www.cdngwc.club',
+  'www.cdnutc.me',
+];
+
+Map picture(dynamic url) => resource(safeMedia(url, imageHosts), '$site/');
+
+Future<Map> accountInfo(Map credentials) async {
+  if (str(credentials['authToken']).isEmpty) return fail('auth', 'auth');
+  // The root is a redirect. On /albums the signed-in mobile account
+  // menu links to /user/<name>, and guests get a bare /user/ link.
+  final res = await web('/albums', credentials);
+  if (failed(res)) return res;
+  final data = await parse(res, [
+    group(
+      'profile',
+      '.ph-bottom a[href^="/user/"], .ph-bottom a[href^="https://18comic.ink/user/"]',
+      [field('url', '', 'href')],
+    ),
+    group('member', 'a[href^="/user/"]', [field('url', '', 'href')]),
+    group(
+      'logout',
+      'a[href*="/logout"], [onclick*="logout"], .logout, #logout',
+      [field('text', '')],
+    ),
+  ]);
+  var id = match(str(first(data, 'profile')['url']), r'/user/([^/?#]+)');
+  if (id.isEmpty && rows(data['logout']).isNotEmpty) {
+    id = match(str(first(data, 'member')['url']), r'/user/([^/?#]+)');
+  }
+  if (id.isEmpty || id.length > 128) return fail('auth', 'auth');
+  if (str(credentials['userId']).isNotEmpty && credentials['userId'] != id)
+    return fail('auth', 'auth_changed');
+  return {'id': id, 'name': Uri.decodeComponent(id)};
+}
+
+Future<Map> listing(String query, Map cursor, Map credentials) async {
+  final page = cursor.isEmpty ? 1 : number(cursor['page']);
+  if (page < 1 || page > 10000) return fail('query', 'query');
+  final res = await web(
+    query.isEmpty ? '/albums' : '/search/photos',
+    credentials,
+    query: {
+      'page': page,
+      if (query.isNotEmpty) 'search_query': query,
+      if (query.isNotEmpty) 'main_tag': 0,
+      'o': 'mr',
+    },
+  );
+  if (failed(res)) return res;
+  final data = await parse(res, [
+    group(
+      'items',
+      '.thumb-overlay-albums, .thumb-overlay:not(.thumb-overlay-albums)',
+      [
+        field('url', 'a[href*="/album/"]', 'href'),
+        field('title', 'img', 'title'),
+        field('alt', 'img', 'alt'),
+        field('image', 'img', 'data-original'),
+        field('src', 'img', 'src'),
+        field('name', '.video-title'),
+      ],
+    ),
+    group('more', '.pagination a, a[rel="next"]', [field('url', '', 'href')]),
+  ]);
+  final found = <String, dynamic>{};
+  for (final entry in rows(data['items'])) {
+    final id = match(str(entry['url']), r'/album/([0-9]+)');
+    if (!positive(id)) continue;
+    var title = str(entry['title']);
+    if (title.isEmpty) title = str(entry['alt']);
+    if (title.isEmpty) title = str(entry['name']);
+    if (title.isEmpty) title = 'JM$id';
+    final image = str(entry['image']);
+    found[id] = book(
+      id,
+      title,
+      picture(image.isEmpty ? entry['src'] : image),
+      url: '$site/album/$id',
+    );
+  }
+  if (found.isEmpty &&
+      !RegExp(
+        r'沒有找到|没有找到|查無|没有符合|沒有符合|No results',
+        caseSensitive: false,
+      ).hasMatch(res['body'])) {
+    return fail('content', 'content');
+  }
+  final more = rows(
+    data['more'],
+  ).any((row) => number(match(str(row['url']), r'[?&]page=(\d+)')) == page + 1);
+  return {
+    'items': found.values.toList(),
+    if (more && found.isNotEmpty) 'cursor': {'page': page + 1},
+  };
+}
+
+Future<Map> detail(String id, Map credentials) async {
+  if (RegExp(r'^[1-9]\d{0,10}:photo:[1-9]\d{0,10}$').hasMatch(id)) {
+    return await photo(id, credentials);
+  }
+  if (!positive(id)) return fail('query', 'query');
+  final res = await web('/album/$id', credentials);
+  if (failed(res)) return res;
+  final data = await parse(res, [
+    group('info', 'html', [
+      field('title', '#book-name'),
+      field('cover', 'meta[property="og:image"]', 'content'),
+      field('author', '[data-type="author"] a'),
+      field('count', '.pagecount'),
+      field('description', 'meta[name="description"]', 'content'),
+    ]),
+    group('tags', '[data-type="tags"] a', [field('name', '')]),
+    group('chapters', '[data-album]', [
+      field('id', '', 'data-album'),
+      field('title', ''),
+    ]),
+    group('start', 'a[href*="/photo/"]', [field('url', '', 'href')]),
+  ]);
+  final info = first(data, 'info');
+  final title = str(info['title']);
+  if (title.isEmpty) return fail('content', 'content');
+  final chapters = <String, dynamic>{};
+  if (rows(data['chapters']).length >= 64) return fail('limit', 'content');
+  for (final row in rows(data['chapters'])) {
+    final key = str(row['id']);
+    if (!positive(key)) continue;
+    final label = str(row['title']).replaceAll(RegExp(r'\s+'), ' ');
+    chapters[key] = {
+      'id': '$id:photo:$key',
+      'title': label.isEmpty ? '#$key' : label,
+    };
+  }
+  if (chapters.isEmpty) {
+    final key = match(str(first(data, 'start')['url']), r'/photo/(\d+)');
+    chapters[id] = {
+      'id': '$id:photo:${positive(key) ? key : id}',
+      'title': pluginTextFallback('chapter'),
+    };
+  }
+  return book(
+    id,
+    title,
+    picture(info['cover']),
+    author: str(info['author']),
+    description: str(info['description']),
+    count: number(match(str(info['count']), r'(\d+)')),
+    tags: rows(data['tags']).map((e) => e['name']).toList(),
+    url: '$site/album/$id',
+    chapters: chapters.values.toList(),
+  );
+}
+
+Future<Map> photo(String id, Map credentials) async {
+  final key = id.split(':').last;
+  final res = await web('/photo/$key', credentials);
+  if (failed(res)) return res;
+  final html = str(res['body']);
+  final boundary = number(match(html, r'\bscramble_id\s*=\s*(\d+)'));
+  final tiled = boundary > 0 && number(key) >= boundary;
+  final data = await parse(res, [
+    group('pages', 'img[id^="album_photo"]', [
+      field('url', '', 'data-original'),
+      field('src', '', 'src'),
+    ]),
+    group('title', 'title', [field('text', '')]),
+  ]);
+  final pages = <Map>[];
+  final items = rows(data['pages']);
+  final array = match(html, r'\bpage_arr\s*=\s*(\[[^;]+\])\s*;');
+  final firstUrl = safeMedia(first(data, 'pages')['url'], imageHosts);
+  if (array.isNotEmpty && firstUrl.contains('/media/photos/$key/')) {
+    final names = rows(jsonDecode(array));
+    if (names.length > 1000) return fail('limit', 'content');
+    for (final name in names) {
+      if (!RegExp(r'^[a-zA-Z0-9_-]+\.(jpg|jpeg|webp|png|gif)$')
+          .hasMatch(str(name)))
+        return fail('content', 'content');
+      pages.add(
+        pageAsset(
+          'p${pages.length + 1}',
+          picture(Uri.parse(firstUrl).resolve(name).toString()),
+        ),
+      );
+    }
+  } else {
+    if (items.length >= 64) return fail('limit', 'content');
+    for (final item in items) {
+      final url = str(item['url']).isEmpty ? item['src'] : item['url'];
+      final media = picture(url);
+      if (failed(media)) return media;
+      pages.add(pageAsset('p${pages.length + 1}', media));
+    }
+  }
+  if (tiled) {
+    for (final page in pages) {
+      final path = Uri.parse(page['thumbnailResource']['locator']).pathSegments;
+      if (path.length < 2 || path[path.length - 2] != key)
+        return fail('layout', 'content');
+      final file = path.last;
+      if (file.toLowerCase().endsWith('.gif')) continue;
+      final name = match(file, r'^([a-zA-Z0-9_-]+)\.[a-zA-Z0-9]+$');
+      if (name.isEmpty) return fail('layout', 'content');
+      final count = await pageBands(key, name);
+      if (count < 2 || count > 20) return fail('layout', 'content');
+      page['extensions'] = {'verticalBands': count};
+    }
+  }
+  return await preparedChapter(id, str(first(data, 'title')['text']), pages);
+}
+
+// Match the published reader's page geometry. The page name includes its
+// leading zeros. This is a public layout selector, with no credential input.
+Future<int> pageBands(String chapter, String name) async {
+  final id = number(chapter);
+  if (id < 268850) return 10;
+  final digest = obj(
+    await hostCall('crypto', {'kind': 'md5', 'text': '$chapter$name'}),
+  );
+  final text = str(digest['value']);
+  if (text.length != 32) return 0;
+  final last = text.codeUnitAt(31);
+  return 2 * (1 + last % (id >= 421926 ? 8 : 10));
+}
+
+Future<Map> resolvePage(String id, String asset, Map credentials) async {
+  if (asset != 'cover' && !RegExp(r'^p[1-9]\d{0,3}$').hasMatch(asset))
+    return fail('query', 'query');
+  return await preparedPage(id, asset, credentials, imageHosts, '$site/');
+}

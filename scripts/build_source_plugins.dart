@@ -77,18 +77,24 @@ class PluginBuild {
   // Record only files actually read by the recipe, never directory globs.
   final inputs = <String>{};
 
-  String _sdk(String name) {
-    final directory = '${root.path}/plugins/sdk';
+  String _sdk(String name) => _module('plugins/sdk', name);
+
+  String _module(String folder, String name) {
+    final directory = '${root.path}/$folder';
     requirePlainPath(directory, FileSystemEntityType.directory);
     final file = '$directory/$name.dart';
     requirePlainPath(file, FileSystemEntityType.file);
-    inputs.add('plugins/sdk/$name.dart');
+    inputs.add('$folder/$name.dart');
     final text = read(file);
     messages.validateDartSource(text, file);
     return text;
   }
 
   String _part(Object? part) {
+    // Site-only modules are fingerprinted with each consumer. Keep their
+    // paths literal and separate from the frozen public SDK.
+    if (part == '@comic') return _module('shared', 'comic');
+    if (part == '@comicWeb') return _module('shared', 'comic_web');
     if (part == '@mediaFiles' || part == '@mediaMetadata') {
       // An isolated review may be run by a script in another checkout.
       // Read and fingerprint the SDK belonging to the selected source root.
@@ -103,9 +109,8 @@ class PluginBuild {
         part.length == 2 &&
         part['as'] is String &&
         RegExp(r'^[a-zA-Z_][a-zA-Z_0-9]*$').hasMatch(part['as'] as String)) {
-      final literal = jsonEncode(
-        _local(part['text'], 'js'),
-      ).replaceAll(r'$', r'\$');
+      final literal = jsonEncode(_local(part['text'], 'js'))
+          .replaceAll(r'$', r'\$');
       return "final ${part['as']} = $literal;";
     }
     final source = _local(part, 'dart');

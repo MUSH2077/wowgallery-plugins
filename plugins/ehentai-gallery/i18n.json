@@ -1,0 +1,45 @@
+{
+  "defaultLocale": "zh-Hans",
+  "locales": {
+    "zh-Hans": {
+      "name": "E-Hentai",
+      "latest": "最新漫画",
+      "settings": "设置",
+      "works": "漫画",
+      "search": "按标题、作者或标签搜索",
+      "signIn": "登录 E-Hentai",
+      "browseQueryGroup": "搜索条件",
+      "browseLoadedGroup": "已加载",
+      "auth": "请先登录或重新授权",
+      "content": "没有找到可读取的漫画内容，请检查站点页面或访问权限",
+      "rate": "已达站点访问上限，请稍后重试",
+      "challenge": "站点要求在浏览器中验证",
+      "network": "站点暂时不可用",
+      "query": "无效的漫画或章节引用",
+      "unsupported": "不支持该操作",
+      "chapter": "正文",
+      "node": "该页图片节点使用了宿主不支持的端口，请在原站查看",
+      "limit": "目录超出单次读取范围，未返回不完整的章节"
+    },
+    "en": {
+      "name": "E-Hentai",
+      "latest": "Latest manga",
+      "settings": "Settings",
+      "works": "Manga",
+      "search": "Search by title, creator or tag",
+      "signIn": "Sign in to E-Hentai",
+      "browseQueryGroup": "Search filters",
+      "browseLoadedGroup": "Loaded items",
+      "auth": "Sign in or renew your session",
+      "content": "No readable manga found. Check the page or access permissions.",
+      "rate": "Request limit reached. Try again later.",
+      "challenge": "Browser verification required",
+      "network": "Site unavailable",
+      "query": "Invalid manga or chapter reference",
+      "unsupported": "Unsupported operation",
+      "chapter": "Read",
+      "node": "This image server uses an unsupported port. Open the page on the original site.",
+      "limit": "Too many pages to load safely. No partial chapter was returned."
+    }
+  }
+}
