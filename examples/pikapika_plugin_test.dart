@@ -28,6 +28,11 @@ void main() {
       request: {'operation': op, 'parameters': params, 'config': {}},
       host: (method, args) async {
         if (method == 'credentials') return {...store};
+        if (method == 'sessionCache') {
+          if (args['action'] == 'get') return {'hit': false, 'revision': 0};
+          expect(args['key'], 'pages:$id:1');
+          return {'ok': true};
+        }
         if (method == 'secretWrite') {
           store[args['field']] = args['value'];
           return {'ok': true};
@@ -59,8 +64,39 @@ void main() {
           '/users/profile' => {
             'user': {'_id': rejectProfile ? '' : 'sample', 'name': 'Reader'},
           },
+          '/comics/advanced-search' => {
+            'comics': {
+              'docs': [
+                {
+                  '_id': id,
+                  'title': 'Example',
+                  'thumb': {'path': 'jacket.png'},
+                },
+              ],
+              'page': 1,
+              'pages': 1,
+            },
+          },
           '/comics/$id' => {
-            'comic': {'_id': id, 'title': 'Example'},
+            'comic': {
+              '_id': id,
+              'title': 'Example',
+              'thumb': {'path': 'jacket.png'},
+            },
+          },
+          '/comics/$id/order/1/pages' => {
+            'ep': {'title': 'Chapter'},
+            'pages': {
+              'docs': [
+                for (final index in [1, 2])
+                  {
+                    '_id': 'dc123456789012345678901$index',
+                    'media': {'path': 'page$index.png'},
+                  },
+              ],
+              'page': 1,
+              'pages': 1,
+            },
           },
           '/comics/$id/eps' => {
             'eps': {
@@ -93,10 +129,14 @@ void main() {
       desc['auth']['credentialKeys'],
       unorderedEquals(['userId', 'authToken', 'accountName']),
     );
-    final web = await call('beginAuth', {'method': 'web'});
-    expect(web['kind'], 'webview');
-    expect(web.containsKey('captureCookies'), isFalse);
-    expect(web.containsKey('localStorage'), isFalse);
+    expect((desc['auth']['methods'] as List).single['id'], 'api');
+    expect((await call('beginAuth', {'method': 'web'}))['code'], 'unsupported');
+    expect((await call('beginAuth'))['messageKey'], 'setup');
+    expect(
+      (await call('getWork', {'id': 'web:$id'}))['extensions']['readerSetup'],
+      'connection',
+    );
+    expect((await call('search', {'query': 'example'}))['messageKey'], 'setup');
     for (final partial in [
       {},
       {'apiKey': 'test-app'},
@@ -148,13 +188,51 @@ void main() {
   );
 
   test(
+    'native search, link, cover and pages never request a web reader',
+    () async {
+      store.addAll(connection);
+      expect((await call('beginAuth'))['kind'], 'form');
+      expect((await call('completeAuth', input))['ok'], isTrue);
+      final found = (await call('search', {
+        'query': 'Example',
+      }))['items'].single;
+      expect(found['id'], id);
+      expect(found['assets'].single['id'], 'cover');
+      final linked = (await call('search', {
+        'query': 'https://manhuabika.com/comic/$id',
+      }))['items'].single;
+      expect(linked['id'], 'web:$id');
+      expect(linked['title'], 'Example');
+      expect(
+        linked['assets'].single['thumbnailResource']['locator'],
+        endsWith('jacket.png'),
+      );
+      final chapter = linked['extensions']['chapters'].single['id'];
+      final pages = await call('getWork', {'id': chapter});
+      expect(pages['pageCount'], 2);
+      expect(
+        pages['assets'].first['thumbnailResource']['locator'],
+        endsWith('page1.png'),
+      );
+      expect(calls, [
+        '/auth/sign-in',
+        '/users/profile',
+        '/comics/advanced-search',
+        '/comics/$id',
+        '/comics/$id/eps',
+        '/comics/$id/order/1/pages',
+      ]);
+      expect(store.containsKey('password'), isFalse);
+    },
+  );
+  test(
     'one native chapter identity across original books and web bookmarks',
     () async {
       const ref = {'id': 'web:$id'};
       store.addAll(connection);
       final plain = await call('getWork', ref);
       expect(plain['pageUrl'], 'https://manhuabika.com/comic/$id');
-      expect(plain['extensions'], isNull);
+      expect(plain['extensions'], {'readerSetup': 'account'});
       expect((await call('getWork', {'id': 'web:$id:1'}))['code'], 'query');
       expect(calls, isEmpty);
       store.addAll({'authToken': 'test-session', 'userId': 'sample'});

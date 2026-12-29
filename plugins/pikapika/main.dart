@@ -1,7 +1,7 @@
-// Generated UI catalog: 95d1ac5e02fdcfc8b528e0ad057d9a566cf1f41c046f1b2b88ed147c9e1982bd
+// Generated UI catalog: 972707512209e89af37ed8a79a31d2344dee66770e0c5f0354cf92a36abebe95
 import 'dart:convert';
-final _pluginMessageKeys = <String,String>{"PikaPika":"name","最新漫画":"latest","设置":"settings","漫画":"works","按标题、作者或标签搜索":"search","登录 PikaPika":"signIn","网页版登录与阅读":"webLogin","用户名和密码登录（需应用授权）":"apiLogin","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请在「账号与授权」登录哔咔。":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","目录超出单次读取范围，未返回不完整的章节":"limit","用户名或邮箱":"email","密码":"password","获授权的 API Key":"key","获授权的签名密钥":"secret","原生功能需要应用授权。请在「连接与目录」保存已获授权的 API Key 和签名密钥。只有个人账号可选「网页版登录与阅读」。":"setup","哔咔会话已失效，请重新登录。":"expired","登录失败，请检查用户名或邮箱、密码和应用授权。":"loginFailed"};
-final _pluginMessageTemplates = <String,String>{"name":"PikaPika","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 PikaPika","webLogin":"网页版登录与阅读","apiLogin":"用户名和密码登录（需应用授权）","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请在「账号与授权」登录哔咔。","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","limit":"目录超出单次读取范围，未返回不完整的章节","email":"用户名或邮箱","password":"密码","key":"获授权的 API Key","secret":"获授权的签名密钥","setup":"原生功能需要应用授权。请在「连接与目录」保存已获授权的 API Key 和签名密钥。只有个人账号可选「网页版登录与阅读」。","expired":"哔咔会话已失效，请重新登录。","loginFailed":"登录失败，请检查用户名或邮箱、密码和应用授权。"};
+final _pluginMessageKeys = <String,String>{"PikaPika":"name","最新漫画":"latest","设置":"settings","漫画":"works","按标题、作者或标签搜索":"search","登录 PikaPika":"signIn","用户名和密码登录":"apiLogin","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请在「账号与授权」登录哔咔。":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","目录超出单次读取范围，未返回不完整的章节":"limit","用户名或邮箱":"email","密码":"password","获授权的 API Key":"key","获授权的签名密钥":"secret","哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。":"setup","哔咔会话已失效，请重新登录。":"expired","登录失败，请检查用户名或邮箱、密码和应用授权。":"loginFailed"};
+final _pluginMessageTemplates = <String,String>{"name":"PikaPika","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 PikaPika","apiLogin":"用户名和密码登录","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请在「账号与授权」登录哔咔。","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","limit":"目录超出单次读取范围，未返回不完整的章节","email":"用户名或邮箱","password":"密码","key":"获授权的 API Key","secret":"获授权的签名密钥","setup":"哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。","expired":"哔咔会话已失效，请重新登录。","loginFailed":"登录失败，请检查用户名或邮箱、密码和应用授权。"};
 // Tables are generated from this plugin's authored catalog, never a shared lexicon.
 String? pluginTextKey(String value) => _pluginMessageKeys[value];
 
@@ -445,33 +445,29 @@ Map describeComic() {
   return description;
 }
 
-// A web reference is a local book, not an API session. Parsing it never
-// requests a profile, signs an API call, or imports a login redirect.
-Map webBook(String key) {
+// Keep the public identifier of an imported bookmark across upgrades. A
+// missing native session can show its saved title, never a web reader.
+Map savedBook(String key, Map credentials) {
   if (!validId(key)) return fail('query', 'query');
-  return book(
+  final result = book(
     'web:$key',
     'PikaPika · ${key.substring(18)}',
     {},
     url: '$webOrigin/comic/$key',
   );
+  result['extensions'] = <String, dynamic>{
+    'readerSetup': configured(credentials) ? 'account' : 'connection',
+  };
+  return result;
 }
 
 const api = 'https://picaapi.picacomic.com/';
 const imageHosts = ['picacomic.com', 'picacomic.net'];
-// In the web reader the site manages its own login and requests. Never pass
-// website credentials to the API form or report an unverified native login.
+
 Future<Map> beginLogin(String method) async {
-  if (method == 'web') {
-    return <String, dynamic>{
-      'kind': 'webview',
-      'url': '$webOrigin/',
-      'labelKey': 'webLogin',
-      'label': pluginTextFallback('webLogin'),
-    };
-  }
-  if (method.isNotEmpty && method != 'api')
+  if (method.isNotEmpty && method != 'api') {
     return fail('unsupported', 'unsupported');
+  }
   final app = obj(await hostCall('credentials', {}));
   if (!configured(app)) return fail('setup', 'configuration');
   return apiForm();
@@ -500,12 +496,6 @@ Map apiForm() => <String, dynamic>{
 Map authSpec() => <String, dynamic>{
   ...apiForm(),
   'methods': [
-    <String, dynamic>{
-      'id': 'web',
-      'labelKey': 'webLogin',
-      'label': pluginTextFallback('webLogin'),
-      'icon': 'web',
-    },
     <String, dynamic>{
       'id': 'api',
       'labelKey': 'apiLogin',
@@ -660,7 +650,9 @@ Future<Map> listing(String query, Map cursor, Map credentials) async {
     const prefix = '$webOrigin/comic/';
     if (cursor.isNotEmpty || !query.startsWith(prefix))
       return fail('query', 'query');
-    final item = webBook(query.substring(prefix.length));
+    final key = query.substring(prefix.length);
+    if (!validId(key)) return fail('query', 'query');
+    final item = await detail('web:$key', credentials);
     if (failed(item)) return item;
     return <String, dynamic>{
       'items': [item],
@@ -700,7 +692,7 @@ Future<Map> detail(String id, Map credentials) async {
     if (!configured(credentials) ||
         !validHeader(str(credentials['authToken'])) ||
         str(credentials['userId']).isEmpty)
-      return webBook(reference);
+      return savedBook(reference, credentials);
   }
   final parts = reference.split(':');
   final key = parts.first;

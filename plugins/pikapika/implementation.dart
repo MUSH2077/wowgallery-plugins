@@ -29,33 +29,29 @@ Map describeComic() {
   return description;
 }
 
-// A web reference is a local book, not an API session. Parsing it never
-// requests a profile, signs an API call, or imports a login redirect.
-Map webBook(String key) {
+// Keep the public identifier of an imported bookmark across upgrades. A
+// missing native session can show its saved title, never a web reader.
+Map savedBook(String key, Map credentials) {
   if (!validId(key)) return fail('query', 'query');
-  return book(
+  final result = book(
     'web:$key',
     'PikaPika · ${key.substring(18)}',
     {},
     url: '$webOrigin/comic/$key',
   );
+  result['extensions'] = {
+    'readerSetup': configured(credentials) ? 'account' : 'connection',
+  };
+  return result;
 }
 
 const api = 'https://picaapi.picacomic.com/';
 const imageHosts = ['picacomic.com', 'picacomic.net'];
-// In the web reader the site manages its own login and requests. Never pass
-// website credentials to the API form or report an unverified native login.
+
 Future<Map> beginLogin(String method) async {
-  if (method == 'web') {
-    return {
-      'kind': 'webview',
-      'url': '$webOrigin/',
-      'labelKey': 'webLogin',
-      'label': pluginTextFallback('webLogin'),
-    };
-  }
-  if (method.isNotEmpty && method != 'api')
+  if (method.isNotEmpty && method != 'api') {
     return fail('unsupported', 'unsupported');
+  }
   final app = obj(await hostCall('credentials', {}));
   if (!configured(app)) return fail('setup', 'configuration');
   return apiForm();
@@ -84,12 +80,6 @@ Map apiForm() => {
 Map authSpec() => {
   ...apiForm(),
   'methods': [
-    {
-      'id': 'web',
-      'labelKey': 'webLogin',
-      'label': pluginTextFallback('webLogin'),
-      'icon': 'web',
-    },
     {
       'id': 'api',
       'labelKey': 'apiLogin',
@@ -244,7 +234,9 @@ Future<Map> listing(String query, Map cursor, Map credentials) async {
     const prefix = '$webOrigin/comic/';
     if (cursor.isNotEmpty || !query.startsWith(prefix))
       return fail('query', 'query');
-    final item = webBook(query.substring(prefix.length));
+    final key = query.substring(prefix.length);
+    if (!validId(key)) return fail('query', 'query');
+    final item = await detail('web:$key', credentials);
     if (failed(item)) return item;
     return {
       'items': [item],
@@ -284,7 +276,7 @@ Future<Map> detail(String id, Map credentials) async {
     if (!configured(credentials) ||
         !validHeader(str(credentials['authToken'])) ||
         str(credentials['userId']).isEmpty)
-      return webBook(reference);
+      return savedBook(reference, credentials);
   }
   final parts = reference.split(':');
   final key = parts.first;

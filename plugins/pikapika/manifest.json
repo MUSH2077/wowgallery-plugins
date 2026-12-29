@@ -2,7 +2,7 @@
   "id": "pikapika",
   "name": "PikaPika",
   "nameKey": "name",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "sdkMajor": 1,
   "sdk": {
     "min": "1.24.0",
@@ -51,8 +51,7 @@
         "works": "漫画",
         "search": "按标题、作者或标签搜索",
         "signIn": "登录 PikaPika",
-        "webLogin": "网页版登录与阅读",
-        "apiLogin": "用户名和密码登录（需应用授权）",
+        "apiLogin": "用户名和密码登录",
         "browseQueryGroup": "搜索条件",
         "browseLoadedGroup": "已加载",
         "auth": "请在「账号与授权」登录哔咔。",
@@ -68,7 +67,7 @@
         "password": "密码",
         "key": "获授权的 API Key",
         "secret": "获授权的签名密钥",
-        "setup": "原生功能需要应用授权。请在「连接与目录」保存已获授权的 API Key 和签名密钥。只有个人账号可选「网页版登录与阅读」。",
+        "setup": "哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。",
         "expired": "哔咔会话已失效，请重新登录。",
         "loginFailed": "登录失败，请检查用户名或邮箱、密码和应用授权。"
       },
@@ -79,8 +78,7 @@
         "works": "Manga",
         "search": "Search by title, creator or tag",
         "signIn": "Sign in to PikaPika",
-        "webLogin": "Sign in and read on the web",
-        "apiLogin": "Sign in with password (requires app access)",
+        "apiLogin": "Sign in with username and password",
         "browseQueryGroup": "Search filters",
         "browseLoadedGroup": "Loaded items",
         "auth": "Sign in to PikaPika in Account and authorization.",
@@ -96,7 +94,7 @@
         "password": "Password",
         "key": "Authorized API key",
         "secret": "Authorized signing key",
-        "setup": "Native access requires an authorized API key and signing key in Connection and directory. With a personal account alone, choose the web reader.",
+        "setup": "Native access requires app authorization. Set an authorized API key and signing key in Connection and directory before signing in.",
         "expired": "Your PikaPika session has expired. Please sign in again.",
         "loginFailed": "Sign-in failed. Check the username or email, password and app access."
       }
