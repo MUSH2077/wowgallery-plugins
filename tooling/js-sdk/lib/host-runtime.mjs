@@ -1,5 +1,5 @@
 /**
- * Device-aligned host.* simulator for Node.js 20+ smoke testing (T-16).
+ * Device-aligned host.* simulator for Node.js 20+ smoke testing.
  * Enforces the same security & resource limits as the mobile host:
  * - Origin allowlist unless unrestricted mode is enabled
  * - 16 MiB volatile in-memory LRU byte cache (host.cache)

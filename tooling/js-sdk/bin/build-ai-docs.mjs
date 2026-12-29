@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Single-source-of-truth generator for docs/llms.txt and docs/llms-full.txt (T-18).
+ * Single-source-of-truth generator for docs/llms.txt and docs/llms-full.txt.
  */
 import fs from 'node:fs';
 import path from 'node:path';

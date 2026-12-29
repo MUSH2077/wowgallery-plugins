@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Scaffold a new WowGallery js-0.1 plugin from official templates (T-16).
+ * Scaffold a new WowGallery js-0.1 plugin from official templates.
  */
 import fs from 'node:fs';
 import path from 'node:path';

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Offline & live smoke runner for WowGallery js-0.1 plugins (T-16).
+ * Offline & live smoke runner for WowGallery js-0.1 plugins.
  * Exercises search(), detail(), renderSurface() (+ SurfaceViewSpec validation),
  * onAction(), and proxy() using the device-aligned host simulator.
  */
