@@ -339,13 +339,16 @@ void main() {
     expect((res['segments'] as List), hasLength(1));
   });
 
-  test('prepared DASH prefers direct UPOS without rewriting signed fallbacks', () async {
+  test('prepared DASH keeps 480p and routes audio away from two redirectors', () async {
     const endpoint = '/x/player/wbi/playurl';
     const videoId = 'BV1xx0000001';
     final source = sourceFile.readAsStringSync();
     final expiry = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 7200;
     final origin = 'https://upos-sz-302.bilivideo.com/upgcxcode/video?deadline=$expiry';
-    final audio = 'https://fixture.bilivideo.com/audio?deadline=$expiry';
+    final audioPath = '/upgcxcode/12/34/123/123-1-30280.m4s?deadline=$expiry'
+        '&os=bcache&upsig=0123456789abcdef0123456789abcdef&tag=a%2Bb%2F';
+    final audio = 'https://upos-sz-302.bilivideo.com$audioPath';
+    final backup = 'https://upos-sz-backup.bilivideo.com$audioPath';
     final fallback = [
       for (final flag in ['os=mcdn', 'os=%FF', 'os=other', 'os=upos&os=mcdn', 'os=', 'os'])
         'https://upos-sz-backup.bilivideo.com/upgcxcode/video?deadline=$expiry&$flag',
@@ -392,6 +395,7 @@ void main() {
               {
                 'id': 30280, 'codecs': 'mp4a.40.2', 'mimeType': 'audio/mp4',
                 'bandwidth': 192000, 'SegmentBase': offsets, 'baseUrl': audio,
+                'backupUrl': [backup],
               },
             ],
           },
@@ -413,9 +417,15 @@ void main() {
       expect(result['preparedPlayback'], isA<Map>(), reason: 'ordinary video requires a usable DASH pair');
       final prepared = result['preparedPlayback'] as Map;
       final video = prepared['video'] as Map;
+      expect(video['height'], 480);
+      final sound = prepared['audio'] as Map;
+      expect(sound['id'], 'a30280-mp4a.40.2');
+      expect(sound['resource']['locator'], 'https://upos-sz-mirrorali.bilivideo.com$audioPath');
+      expect((sound['backupResources'] as List).map((item) => item['locator']), [
+        'https://upos-sz-mirrorcos.bilivideo.com$audioPath', audio, backup,
+      ]);
       expect(video['resource']['locator'], direct);
       expect((video['backupResources'] as List).map((item) => item['locator']), [origin, ...fallback]);
-      expect(prepared['audio']['resource']['locator'], audio);
       expect(harness.requests.where((r) => Uri.parse(r['url']).path == endpoint), hasLength(1));
     }
   });
