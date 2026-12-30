@@ -383,6 +383,23 @@ const imageHosts = [
 
 Map picture(dynamic url) => resource(safeMedia(url, imageHosts), '$site/');
 
+// The Open Graph image may be the site's logo. Use the album's own
+// artwork first, including when the host refreshes a cover by its asset ID.
+Map albumCover(String id, List candidates) {
+  for (final candidate in candidates) {
+    final url = safeMedia(candidate, imageHosts);
+    if (url.isEmpty) continue;
+    final path = Uri.parse(url).path.toLowerCase();
+    if (path.startsWith('/media/logo/') || path.startsWith('/media/photos/'))
+      continue;
+    if (path.startsWith('/media/albums/') &&
+        match(path, r'^/media/albums/([0-9]+)[_.]') != id)
+      continue;
+    return resource(url, '$site/');
+  }
+  return {};
+}
+
 Future<Map> accountInfo(Map credentials) async {
   if (str(credentials['authToken']).isEmpty) return fail('auth', 'auth');
   // The root is a redirect. On /albums the signed-in mobile account
@@ -435,6 +452,7 @@ Future<Map> listing(String query, Map cursor, Map credentials) async {
         field('title', 'img', 'title'),
         field('alt', 'img', 'alt'),
         field('image', 'img', 'data-original'),
+        field('lazy', 'img', 'data-src'),
         field('src', 'img', 'src'),
         field('name', '.video-title'),
       ],
@@ -449,11 +467,10 @@ Future<Map> listing(String query, Map cursor, Map credentials) async {
     if (title.isEmpty) title = str(entry['alt']);
     if (title.isEmpty) title = str(entry['name']);
     if (title.isEmpty) title = 'JM$id';
-    final image = str(entry['image']);
     found[id] = book(
       id,
       title,
-      picture(image.isEmpty ? entry['src'] : image),
+      albumCover(id, [entry['image'], entry['lazy'], entry['src']]),
       url: '$site/album/$id',
     );
   }
@@ -483,6 +500,9 @@ Future<Map> detail(String id, Map credentials) async {
   final data = await parse(res, [
     group('info', 'html', [
       field('title', '#book-name'),
+      field('original', '.cover-view img', 'data-original'),
+      field('lazy', '.cover-view img', 'data-src'),
+      field('image', '.cover-view img', 'src'),
       field('cover', 'meta[property="og:image"]', 'content'),
       field('author', '[data-type="author"] a'),
       field('count', '.pagecount'),
@@ -519,7 +539,12 @@ Future<Map> detail(String id, Map credentials) async {
   return book(
     id,
     title,
-    picture(info['cover']),
+    albumCover(id, [
+      info['original'],
+      info['lazy'],
+      info['image'],
+      info['cover'],
+    ]),
     author: str(info['author']),
     description: str(info['description']),
     count: number(match(str(info['count']), r'(\d+)')),
