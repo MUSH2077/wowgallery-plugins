@@ -11,7 +11,13 @@ Map fail(String key, String code) => {
 };
 bool failed(Map result) => result['_error'] != null;
 
-Map comicDescription(Map auth, {List? browseSpecs, Map? presentation}) => {
+Map comicDescription(
+  Map auth, {
+  List? browseSpecs,
+  Map? presentation,
+  List extraOperations = const [],
+  List extraEntries = const [],
+}) => {
   'operations': [
     'browse',
     'search',
@@ -20,6 +26,7 @@ Map comicDescription(Map auth, {List? browseSpecs, Map? presentation}) => {
     'beginAuth',
     'completeAuth',
     'accountInfo',
+    ...extraOperations,
   ],
   'entries': [
     {
@@ -28,6 +35,7 @@ Map comicDescription(Map auth, {List? browseSpecs, Map? presentation}) => {
       'label': pluginTextFallback('latest'),
       'layoutPreset': 'album_grid',
     },
+    ...extraEntries,
   ],
   if (browseSpecs != null && browseSpecs.isNotEmpty) 'browseSpecs': browseSpecs,
   if (presentation != null && presentation.isNotEmpty)
@@ -234,6 +242,8 @@ Future<dynamic> sourcePlugin(Map request) async {
   final op = str(request['operation']);
   final p = obj(request['parameters']);
   if (op == 'describe') return describeComic();
+  if (op == 'renderSurface') return await renderComicSurface(p);
+  if (op == 'onAction') return await handleComicSurfaceAction(p);
   if (op == 'beginAuth') return beginLogin(str(p['method']));
   if (op == 'completeAuth') return await finishLogin(p);
   final credentials = obj(await hostCall('credentials', {}));

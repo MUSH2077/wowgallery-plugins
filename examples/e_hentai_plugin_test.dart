@@ -87,4 +87,42 @@ void main() {
     expect(queries.last['nl'], 'tok-1');
     expect(res['messageKey'], 'node');
   });
+
+  test('eh_guide Surface renders read-only view and filters by category', () async {
+    final desc = await const PluginRuntime().execute(
+      source: source,
+      request: {'operation': 'describe', 'parameters': {}, 'config': {}},
+      host: (_, __) async => {},
+    ) as Map;
+    expect((desc['operations'] as List), containsAll(['renderSurface', 'onAction']));
+    expect(((desc['presentation'] as Map)['surfaces'] as Map)['guide'], 'eh_guide');
+
+    final view = await const PluginRuntime().execute(
+      source: source,
+      request: {
+        'operation': 'renderSurface',
+        'parameters': {'surfaceId': 'eh_guide'},
+        'config': {},
+      },
+      host: (_, __) async => {},
+    ) as Map;
+    expect(view['schemaVersion'], 1);
+    expect((view['layout'] as Map)['body'], isNotEmpty);
+
+    final acted = await const PluginRuntime().execute(
+      source: source,
+      request: {
+        'operation': 'onAction',
+        'parameters': {
+          'surfaceId': 'eh_guide',
+          'event': 'select_category',
+          'payload': {'value': '1019'},
+        },
+        'config': {},
+      },
+      host: (_, __) async => {},
+    ) as Map;
+    expect(acted['ok'], isTrue);
+    expect((acted['state'] as Map)['category'], '1019');
+  });
 }

@@ -26,7 +26,13 @@ Map fail(String key, String code) => <String, dynamic>{
 };
 bool failed(Map result) => result['_error'] != null;
 
-Map comicDescription(Map auth, {List? browseSpecs, Map? presentation}) => <String, dynamic>{
+Map comicDescription(
+  Map auth, {
+  List? browseSpecs,
+  Map? presentation,
+  List extraOperations = const [],
+  List extraEntries = const [],
+}) => <String, dynamic>{
   'operations': [
     'browse',
     'search',
@@ -35,6 +41,7 @@ Map comicDescription(Map auth, {List? browseSpecs, Map? presentation}) => <Strin
     'beginAuth',
     'completeAuth',
     'accountInfo',
+    ...extraOperations,
   ],
   'entries': [
     <String, dynamic>{
@@ -43,6 +50,7 @@ Map comicDescription(Map auth, {List? browseSpecs, Map? presentation}) => <Strin
       'label': pluginTextFallback('latest'),
       'layoutPreset': 'album_grid',
     },
+    ...extraEntries,
   ],
   if (browseSpecs != null && browseSpecs.isNotEmpty) 'browseSpecs': browseSpecs,
   if (presentation != null && presentation.isNotEmpty)
@@ -249,6 +257,8 @@ Future<dynamic> _sourcePlugin(Map request) async {
   final op = str(request['operation']);
   final p = obj(request['parameters']);
   if (op == 'describe') return describeComic();
+  if (op == 'renderSurface') return await renderComicSurface(p);
+  if (op == 'onAction') return await handleComicSurfaceAction(p);
   if (op == 'beginAuth') return beginLogin(str(p['method']));
   if (op == 'completeAuth') return await finishLogin(p);
   final credentials = obj(await hostCall('credentials', {}));
@@ -418,6 +428,9 @@ String signedRequest(String secret, String message) {
 }
 
 const webOrigin = 'https://manhuabika.com';
+Future<Map> renderComicSurface(Map p) async => fail('unsupported', 'unsupported');
+Future<Map> handleComicSurfaceAction(Map p) async => fail('unsupported', 'unsupported');
+
 Map describeComic() {
   final sorts = [
     <String, dynamic>{'value': 'dd', 'label': pluginTextFallback('sortNewest'), 'labelKey': 'sortNewest'},

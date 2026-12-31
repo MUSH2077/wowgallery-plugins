@@ -69,6 +69,11 @@ Future<Map> accountInfo(Map credentials) async {
   return {'id': id, 'name': Uri.decodeComponent(id)};
 }
 
+List comicExtraOperations() => const [];
+List comicExtraEntries() => const [];
+Future<Map> renderComicSurface(Map p) async => fail('unsupported', 'unsupported');
+Future<Map> handleComicSurfaceAction(Map p) async => fail('unsupported', 'unsupported');
+
 List comicBrowseSpecs() {
   final sorts = [
     {'value': 'mr', 'label': pluginTextFallback('sortLatest'), 'labelKey': 'sortLatest'},

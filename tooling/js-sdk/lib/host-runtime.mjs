@@ -169,6 +169,8 @@ export function createHostSimulator({
   const lru = new MemoryLruCache(cacheMaxBytes);
   const kv = new Map();
   const cookies = new Map();
+  const secrets = new Map();
+  const sessionSlots = new Map();
   const stats = { httpCalls: 0, cacheHits: 0 };
 
   function resolveInputBuffer(input) {
@@ -353,6 +355,14 @@ export function createHostSimulator({
         const matches = Array.from(String(html).matchAll(/href=["']([^"']+)["']/gi)).map((m) => m[1]);
         return { text: matches[0] ?? '', texts: matches, attrs: matches, expr };
       },
+      async parse({ html = '', groups = [] } = {}) {
+        const text = String(html);
+        const out = {};
+        for (const group of groups) {
+          out[group.key] = [{ _raw: text }];
+        }
+        return out;
+      },
     },
     charset: {
       async encodeComponent(text) { return encodeURIComponent(text); },
@@ -360,6 +370,17 @@ export function createHostSimulator({
     },
     crypto: {
       async md5(input) { return crypto.createHash('md5').update(resolveInputBuffer(input)).digest('hex'); },
+      async md5Batch(texts) {
+        if (!Array.isArray(texts) || texts.length > 1000) {
+          throw new Error('md5Batch input exceeds 1000 items');
+        }
+        return texts.map((item) => crypto.createHash('md5').update(Buffer.from(String(item), 'utf8')).digest('hex'));
+      },
+      async randomHex(bytes = 16) {
+        const count = Number.isInteger(bytes) ? bytes : 16;
+        if (count < 8 || count > 64) throw new Error('randomHex byte count out of range');
+        return crypto.randomBytes(count).toString('hex');
+      },
       async sha1(input) { return crypto.createHash('sha1').update(resolveInputBuffer(input)).digest('hex'); },
       async sha256(input) { return crypto.createHash('sha256').update(resolveInputBuffer(input)).digest('hex'); },
       async sm3(input) { return sm3Digest(resolveInputBuffer(input)); },
@@ -388,7 +409,73 @@ export function createHostSimulator({
         return { cacheKey: outputCacheKey, byteLength: combined.length };
       },
     },
+    credentials: async () => Object.fromEntries(secrets.entries()),
+    secretWrite: async (field, value) => {
+      if (value === null || value === undefined || value === '') secrets.delete(String(field));
+      else secrets.set(String(field), String(value));
+      return { ok: true };
+    },
+    sessionCache: {
+      async get(key) {
+        const slot = sessionSlots.get(String(key));
+        if (!slot) return { hit: false, revision: 0, value: null };
+        return { hit: true, revision: slot.revision, value: slot.value };
+      },
+      async put(key, value, expectedRevision = 0) {
+        const current = sessionSlots.get(String(key));
+        const rev = current ? current.revision : 0;
+        if (expectedRevision !== undefined && expectedRevision !== rev) {
+          return { ok: false, revision: rev };
+        }
+        sessionSlots.set(String(key), { revision: rev + 1, value });
+        return { ok: true, revision: rev + 1 };
+      },
+    },
   };
 
-  return { host, lru, stats };
+  async function hostCall(op, args = {}) {
+    switch (op) {
+      case 'http': {
+        const u = new URL(args.url);
+        if (args.query && typeof args.query === 'object') {
+          for (const [k, v] of Object.entries(args.query)) {
+            if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
+          }
+        }
+        const res = await host.http.request({
+          url: u.toString(),
+          method: args.method || 'GET',
+          headers: args.headers || {},
+          body: args.data !== undefined ? (typeof args.data === 'string' ? args.data : JSON.stringify(args.data)) : undefined,
+          followRedirects: args.redirectPolicy !== 'reject',
+        });
+        let data = res.body;
+        if (args.responseType !== 'text') {
+          try { data = JSON.parse(res.body); } catch { /* keep raw string */ }
+        }
+        return { status: res.status, headers: res.headers, data };
+      }
+      case 'crypto': {
+        if (args.kind === 'md5') return { value: await host.crypto.md5(String(args.text ?? '')) };
+        if (args.kind === 'md5Batch') return { values: await host.crypto.md5Batch(args.texts) };
+        if (args.kind === 'sha256') return { value: await host.crypto.sha256(String(args.text ?? '')) };
+        if (args.kind === 'hmacSha256') return { value: await host.crypto.hmacSha256(String(args.key), String(args.message)) };
+        if (args.kind === 'randomHex') return { value: await host.crypto.randomHex(args.bytes ?? 16) };
+        throw new Error(`Unsupported crypto kind: ${args.kind}`);
+      }
+      case 'credentials':
+        return await host.credentials();
+      case 'secretWrite':
+        return await host.secretWrite(args.field, args.value);
+      case 'sessionCache':
+        if (args.action === 'get') return await host.sessionCache.get(args.key);
+        return await host.sessionCache.put(args.key, args.value, args.expectedRevision);
+      case 'html':
+        return await host.html.parse(args);
+      default:
+        throw new Error(`Unsupported hostCall op: ${op}`);
+    }
+  }
+
+  return { host, hostCall, lru, stats, secrets };
 }

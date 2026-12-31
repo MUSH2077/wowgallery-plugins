@@ -23,6 +23,104 @@ Future<Map> accountInfo(Map credentials) async {
   return {'id': id, 'name': 'E-Hentai #$id'};
 }
 
+List comicExtraOperations() => const ['renderSurface', 'onAction'];
+List comicExtraEntries() => [
+  {
+    'id': 'guide',
+    'labelKey': 'guideTitle',
+    'label': pluginTextFallback('guideTitle'),
+    'surfaceId': 'eh_guide',
+  },
+];
+
+Map _guideSurfaceView(String selected) {
+  final valid = const ['1021', '1019', '1015', '991', '767'].contains(selected)
+      ? selected
+      : '0';
+  final rows = [
+    {'id': '1021', 'title': pluginTextFallback('catDoujinshi'), 'subtitle': 'Doujinshi', 'badge': 'f_cats=1021'},
+    {'id': '1019', 'title': pluginTextFallback('catManga'), 'subtitle': 'Manga', 'badge': 'f_cats=1019'},
+    {'id': '1015', 'title': pluginTextFallback('catArtistCg'), 'subtitle': 'Artist CG', 'badge': 'f_cats=1015'},
+    {'id': '991', 'title': pluginTextFallback('catNonH'), 'subtitle': 'Non-H', 'badge': 'f_cats=991'},
+    {'id': '767', 'title': pluginTextFallback('catImageSet'), 'subtitle': 'Image Set', 'badge': 'f_cats=767'},
+  ];
+  final visible = valid == '0'
+      ? rows
+      : rows.where((r) => r['id'] == valid).toList();
+  return {
+    'schemaVersion': 1,
+    'title': pluginTextFallback('guideTitle'),
+    'state': {'category': valid},
+    'layout': {
+      'refreshable': false,
+      'header': {
+        'id': 'eh_cat_filter',
+        'type': 'filter_bar',
+        'stateKey': 'category',
+        'selected': valid,
+        'options': [
+          {'value': '0', 'label': pluginTextFallback('catAll')},
+          {'value': '1021', 'label': pluginTextFallback('catDoujinshi')},
+          {'value': '1019', 'label': pluginTextFallback('catManga')},
+          {'value': '1015', 'label': pluginTextFallback('catArtistCg')},
+          {'value': '991', 'label': pluginTextFallback('catNonH')},
+          {'value': '767', 'label': pluginTextFallback('catImageSet')},
+        ],
+        'onChange': {'type': 'dispatch', 'event': 'select_category'},
+      },
+      'body': [
+        {
+          'type': 'hero_header',
+          'title': pluginTextFallback('guideHeroTitle'),
+          'subtitle': pluginTextFallback('guideHeroSubtitle'),
+        },
+        {
+          'type': 'notice_banner',
+          'title': pluginTextFallback('guideNoticeTitle'),
+          'subtitle': pluginTextFallback('guideNoticeBody'),
+          'tone': 'muted',
+        },
+        {
+          'type': 'section',
+          'title': pluginTextFallback('guideCategories'),
+          'child': {
+            'type': 'list',
+            'items': [
+              for (final c in visible)
+                {
+                  'type': 'media_card',
+                  'itemId': 'cat_${c['id']}',
+                  'title': c['title'],
+                  'subtitle': c['subtitle'],
+                  'badge': c['badge'],
+                  'onTap': {'type': 'toast', 'message': 'f_cats=${c['id']}'},
+                },
+            ],
+          },
+        },
+      ],
+    },
+  };
+}
+
+Future<Map> renderComicSurface(Map p) async {
+  if (str(p['surfaceId']) != 'eh_guide') return fail('unsupported', 'unsupported');
+  final state = obj(p['state']);
+  return _guideSurfaceView(str(state['category']));
+}
+
+Future<Map> handleComicSurfaceAction(Map p) async {
+  if (str(p['surfaceId']) != 'eh_guide') return fail('unsupported', 'unsupported');
+  if (str(p['event']) == 'select_category') {
+    final payload = obj(p['payload']);
+    final state = obj(p['state']);
+    final raw = str(payload['value']).isEmpty ? str(state['category']) : str(payload['value']);
+    final view = _guideSurfaceView(raw);
+    return {'ok': true, 'state': view['state'], 'view': view};
+  }
+  return {'ok': true, 'toast': pluginTextFallback('guideNoticeTitle')};
+}
+
 List comicBrowseSpecs() {
   final filters = [
     {
@@ -50,6 +148,7 @@ List comicBrowseSpecs() {
 Map comicPresentation() => {
   'presets': ['album_grid', 'grid'],
   'chrome': {'headerStyle': 'compact'},
+  'surfaces': {'guide': 'eh_guide'},
   'work.card': {
     'blocks': [
       {

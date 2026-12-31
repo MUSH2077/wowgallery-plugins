@@ -26,7 +26,13 @@
       "catManga": "漫画",
       "catArtistCg": "画师 CG",
       "catNonH": "非 H",
-      "catImageSet": "图集"
+      "catImageSet": "图集",
+      "guideTitle": "分类导览",
+      "guideHeroTitle": "E-Hentai 浏览指南",
+      "guideHeroSubtitle": "普通站按时间倒序索引，支持按分类筛选与按页读取（仅限标准 HTTPS 443 节点）。",
+      "guideNoticeTitle": "只读预览模式",
+      "guideNoticeBody": "本页面仅展示分类过滤说明，不会执行任何账号写入操作。",
+      "guideCategories": "支持分类"
     },
     "en": {
       "name": "E-Hentai",
@@ -53,7 +59,13 @@
       "catManga": "Manga",
       "catArtistCg": "Artist CG",
       "catNonH": "Non-H",
-      "catImageSet": "Image Set"
+      "catImageSet": "Image Set",
+      "guideTitle": "Category guide",
+      "guideHeroTitle": "E-Hentai browsing guide",
+      "guideHeroSubtitle": "The standard gallery indexes chronologically with category filtering and standard HTTPS 443 page reads.",
+      "guideNoticeTitle": "Read-only preview",
+      "guideNoticeBody": "This page explains category filters and performs no account writes.",
+      "guideCategories": "Supported categories"
     }
   }
 }

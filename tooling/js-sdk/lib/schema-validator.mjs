@@ -3,7 +3,7 @@
  * sandboxed JS source restrictions, and Declarative Surface ViewSpec v1.
  */
 
-const ID_RE = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2,}$/;
+const ID_RE = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2,}$|^[a-z][a-z0-9-]{1,31}$/;
 const SEMVER_RE = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 const ORIGIN_RE = /^https:\/\/(\*\.)?[a-z0-9.-]+(:[0-9]{1,5})?$/;
 const SURFACE_ID_RE = /^[a-z][a-z0-9_-]{0,31}$/;

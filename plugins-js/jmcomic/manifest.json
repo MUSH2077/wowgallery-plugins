@@ -1,0 +1,38 @@
+{
+  "id": "jmcomic",
+  "name": "JMComic",
+  "version": "0.1.5",
+  "runtime": "js-0.1",
+  "apiVersion": "0.1",
+  "entry": "index.js",
+  "mediaType": "manga",
+  "languages": ["zh-Hans", "en"],
+  "publisher": "wowgallery.sites",
+  "permissions": {
+    "network": {
+      "origins": [
+        "https://18comic.ink",
+        "https://*.18comic.ink",
+        "https://*.jmdanjonproxy.vip",
+        "https://*.jmdanjonproxy.xyz",
+        "https://*.jmapiproxy1.cc",
+        "https://*.jmapiproxy2.cc",
+        "https://*.jmapiproxy3.cc",
+        "https://www.cdnutc.club",
+        "https://www.cdnutc.cc",
+        "https://www.cdngwc.net",
+        "https://www.cdngwc.club",
+        "https://www.cdnutc.me"
+      ]
+    },
+    "capabilities": ["network", "auth", "secrets"]
+  },
+  "capabilities": {
+    "data": ["search", "browse", "detail", "read", "resolve"]
+  },
+  "branding": {
+    "color": "#F28B19",
+    "light": { "foreground": "#8C4100", "background": "#FFE8CA" },
+    "dark": { "foreground": "#FFB35C", "background": "#4D974600" }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "e-hentai",
+  "name": "E-Hentai",
+  "version": "0.1.4",
+  "runtime": "js-0.1",
+  "apiVersion": "0.1",
+  "entry": "index.js",
+  "mediaType": "manga",
+  "languages": ["zh-Hans", "en"],
+  "publisher": "wowgallery.sites",
+  "permissions": {
+    "network": {
+      "origins": [
+        "https://e-hentai.org",
+        "https://forums.e-hentai.org",
+        "https://*.ehgt.org",
+        "https://ehgt.org",
+        "https://*.hath.network",
+        "https://*.e-hentai.org"
+      ]
+    },
+    "capabilities": ["network", "auth", "secrets"]
+  },
+  "capabilities": {
+    "data": ["search", "browse", "detail", "read", "resolve"],
+    "surfaces": [
+      {
+        "id": "eh_guide",
+        "title": "分类导览",
+        "entry": "source_tab",
+        "iconToken": "explore"
+      }
+    ]
+  },
+  "branding": {
+    "color": "#897650",
+    "light": { "foreground": "#625024", "background": "#F3EACF" },
+    "dark": { "foreground": "#E5CF9B", "background": "#4D8A723A" }
+  }
+}

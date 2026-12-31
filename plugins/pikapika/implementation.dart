@@ -1,4 +1,7 @@
 const webOrigin = 'https://manhuabika.com';
+Future<Map> renderComicSurface(Map p) async => fail('unsupported', 'unsupported');
+Future<Map> handleComicSurfaceAction(Map p) async => fail('unsupported', 'unsupported');
+
 Map describeComic() {
   final sorts = [
     {'value': 'dd', 'label': pluginTextFallback('sortNewest'), 'labelKey': 'sortNewest'},
