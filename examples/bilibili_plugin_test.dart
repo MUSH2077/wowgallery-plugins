@@ -109,7 +109,7 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'bilibili');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.20');
+    expect(manifest.version, '1.6.21');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors', 'communityService']);
     expect(manifest.domains, isNot(contains('txl3.nexitech.cn')));
     expect(manifest.domains, isNot(contains('zz12.yirujs.com')));
@@ -466,5 +466,43 @@ void main() {
       });
       expect((await browse('invalid'))['_error'], isNotNull);
     }
+  });
+
+  test('creator relation pages use profile placement and triple action is hidden', () async {
+    final source = sourceFile.readAsStringSync();
+    final harness = _BiliOfflineHarness();
+    harness.replies['/x/web-interface/card'] = {
+      'code': 0,
+      'data': {
+        'card': {
+          'mid': '99',
+          'name': 'SampleCreator',
+          'face': 'https://i0.hdslb.com/bfs/face/a.jpg',
+        },
+      },
+    };
+    final creator = Map<String, dynamic>.from(
+      await const PluginRuntime().execute(
+        source: source,
+        request: {'operation': 'creator', 'parameters': {'id': '99'}},
+        host: harness.host,
+      ) as Map,
+    );
+    final pages = (creator['pages'] as List).cast<Map>();
+    final following = pages.singleWhere((p) => p['operation'] == 'creatorFollowing');
+    final fans = pages.singleWhere((p) => p['operation'] == 'creatorFans');
+    expect(following['placement'], 'profile');
+    expect(fans['placement'], 'profile');
+
+    final desc = Map<String, dynamic>.from(
+      await const PluginRuntime().execute(
+        source: source,
+        request: {'operation': 'describe', 'parameters': {}},
+        host: harness.host,
+      ) as Map,
+    );
+    final actions = (desc['actions'] as List).cast<Map>();
+    final triple = actions.singleWhere((a) => a['id'] == 'videoTriple');
+    expect(triple['hidden'], isTrue);
   });
 }

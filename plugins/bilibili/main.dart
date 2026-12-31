@@ -658,12 +658,14 @@ Future<Map> biliCreatorInfo(String input, Map session) async {
         'operation': 'creatorFollowing',
         'label': pluginTextFallback('creatorFollowing'),
         'labelKey': 'creatorFollowing',
+        'placement': 'profile',
       },
       <String, dynamic>{
         'id': 'fans',
         'operation': 'creatorFans',
         'label': pluginTextFallback('creatorFans'),
         'labelKey': 'creatorFans',
+        'placement': 'profile',
       },
       <String, dynamic>{
         'id': 'videos', 'operation': 'creatorVideos',
@@ -2591,6 +2593,7 @@ Future<Map> biliVideoCoin(Map p, Map session, {bool confirmOnly = false}) async 
 
 Map biliVideoTripleAction() => <String, dynamic>{
   'id': 'videoTriple',
+  'hidden': true,
   'scope': 'work',
   'operation': 'videoTriple',
   'read': 'videoTripleInfo',

@@ -632,6 +632,7 @@ Future<Map> biliVideoCoin(Map p, Map session, {bool confirmOnly = false}) async 
 
 Map biliVideoTripleAction() => {
   'id': 'videoTriple',
+  'hidden': true,
   'scope': 'work',
   'operation': 'videoTriple',
   'read': 'videoTripleInfo',
