@@ -24,6 +24,53 @@ bool _hasDisallowedClientSecret(String id, String source) {
   return false;
 }
 
+const _profileCreatorOps = <String>{
+  'creatorFollowing',
+  'creatorFans',
+  'followingCreators',
+  'creatorFollowers',
+};
+
+void _checkDeclarativeRules(String id, String source) {
+  for (final op in _profileCreatorOps) {
+    final opPattern = RegExp(
+      r"""\{[^{}]*'operation'\s*:\s*'""" + op + r"""'[^{}]*\}""",
+    );
+    for (final m in opPattern.allMatches(source)) {
+      final block = m.group(0)!;
+      // Only creator['pages'] entries declare a UI label without 'id',
+      // 'refreshOn', or 'filters' (entries[] uses 'id'; browseSpecs uses
+      // 'refreshOn'/'filters').
+      if (!RegExp(r"""'label'\s*:""").hasMatch(block) ||
+          RegExp(r"""'id'\s*:""").hasMatch(block) ||
+          RegExp(r"""'refreshOn'\s*:""").hasMatch(block) ||
+          RegExp(r"""'filters'\s*:""").hasMatch(block)) {
+        continue;
+      }
+      if (!RegExp(r"""'placement'\s*:\s*'profile'""").hasMatch(block)) {
+        throw FormatException(
+          'Creator relation page $op in $id must declare placement: profile',
+        );
+      }
+    }
+  }
+  final longPressPattern = RegExp(r"""'longPressAction'\s*:\s*'([^']+)'""");
+  for (final m in longPressPattern.allMatches(source)) {
+    final targetId = RegExp.escape(m.group(1)!);
+    final actionBlock = RegExp(
+      r"""\{[^{}]*'id'\s*:\s*'""" + targetId + r"""'[^{}]*\}""",
+    ).allMatches(source);
+    if (actionBlock.isNotEmpty &&
+        !actionBlock.any(
+          (b) => RegExp(r"""'hidden'\s*:\s*true\b""").hasMatch(b.group(0)!),
+        )) {
+      throw FormatException(
+        'longPressAction target ${m.group(1)} in $id must declare hidden: true',
+      );
+    }
+  }
+}
+
 void main() {
   final ids = sourcePluginIds();
   if (ids.isEmpty || ids.toSet().length != ids.length)
@@ -46,6 +93,7 @@ void main() {
         'Invalid publisher, identity or OAuth boundary in $id',
       );
     }
+    _checkDeclarativeRules(id, source);
     PluginMessages.read(
       directory,
     ).validateGenerated(manifest.localization, source);

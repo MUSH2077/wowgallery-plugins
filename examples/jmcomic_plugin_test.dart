@@ -107,4 +107,93 @@ void main() {
       }
     },
   );
+
+  test(
+    '50-page tiled chapter batches MD5 into a single crypto RPC with matching bands',
+    () async {
+      final cryptoCalls = <Map>[];
+      final names = [
+        for (var i = 1; i <= 50; i++) i.toString().padLeft(5, '0'),
+      ];
+      final imgs = [
+        for (final name in names)
+          '<img id="album_photo_$name" data-original="$cdn/photos/500000/$name.jpg">',
+      ].join();
+      final pageArr = names.map((n) => '"$n.jpg"').join(',');
+      final res = await const PluginRuntime(diagnostics: true).execute(
+        source: source,
+        request: {
+          'operation': 'getWork',
+          'parameters': {'id': '127:photo:500000'},
+          'config': {},
+        },
+        host: (method, args) async {
+          if (method == 'credentials') return {};
+          if (method == 'sessionCache') {
+            return args['action'] == 'get'
+                ? {'hit': false, 'revision': 0}
+                : {'ok': true};
+          }
+          if (method == 'html') return extractHtml(args);
+          if (method == 'crypto') {
+            cryptoCalls.add(Map.from(args));
+            final texts = (args['texts'] as List).cast<String>();
+            return {
+              'values': [
+                for (var i = 0; i < texts.length; i++)
+                  '0000000000000000000000000000000${(i % 10)}',
+              ],
+            };
+          }
+          if (method != 'http') throw StateError(method);
+          return {
+            'status': 200,
+            'data':
+                '<title>Ch</title><script>var scramble_id = 220980; var page_arr = [$pageArr];</script>$imgs',
+          };
+        },
+      ) as Map;
+      expect(cryptoCalls.length, 1);
+      expect(cryptoCalls.single['kind'], 'md5Batch');
+      expect((cryptoCalls.single['texts'] as List).length, 50);
+      final assets = (res['assets'] as List).cast<Map>();
+      expect(assets.length, 50);
+      for (var i = 0; i < 50; i++) {
+        final expected = 2 * (1 + ('${i % 10}'.codeUnitAt(0)) % 8);
+        expect(assets[i]['extensions']['verticalBands'], expected);
+      }
+    },
+  );
+
+  test('describe declares top-level sorts and listing forwards sort parameter', () async {
+    final desc = await const PluginRuntime().execute(
+      source: source,
+      request: {'operation': 'describe', 'parameters': {}, 'config': {}},
+      host: (_, __) async => {},
+    ) as Map;
+    final specs = (desc['browseSpecs'] as List).cast<Map>();
+    final home = specs.singleWhere((s) => s['entry'] == 'home');
+    expect((home['sorts'] as List).map((s) => s['value']), [
+      'mr',
+      'mv',
+      'mp',
+      'tf',
+    ]);
+    Map<String, dynamic>? seenQuery;
+    await const PluginRuntime().execute(
+      source: source,
+      request: {
+        'operation': 'browse',
+        'parameters': {'sort': 'mv'},
+        'config': {},
+      },
+      host: (method, args) async {
+        if (method == 'credentials') return {};
+        if (method == 'html') return extractHtml(args);
+        seenQuery = Map<String, dynamic>.from(args['query'] as Map);
+        return {'status': 200, 'data': '沒有找到'};
+      },
+    );
+    expect(seenQuery?['o'], 'mv');
+  });
 }

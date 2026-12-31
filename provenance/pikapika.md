@@ -1,4 +1,6 @@
-# PikaPika 0.1.5 · 哔咔漫画来源
+# PikaPika 0.1.6 · 哔咔漫画来源
+
+0.1.6 改用宿主 `randomHex` 与 `hmacSha256`（兼容旧宿主回退，不再调用 `pkce`），将多页 `eps`/`pages` 改为首页探顶后有界并发拉取，并补齐顶层 `sorts`（新到旧 / 旧到新 / 最多点赞 / 最多观看）与完整 `presentation` 声明。未改变权限、域名或登录方式。
 
 按哔咔服务开发。参考 [picacomic-api 请求模型](https://github.com/l2studio/picacomic-api/blob/e601fee0bf77f8ce7fa757adf186f79b342d0b2b/src/api.ts) 和 [类型定义](https://github.com/l2studio/picacomic-api/blob/e601fee0bf77f8ce7fa757adf186f79b342d0b2b/src/type.ts)，Apache-2.0，e601fee，2023-04-23。该参考较旧，未确认服务方公开 SDK 或当前第三方接入许可。独立编写数据映射，未纳入上游代码、应用密钥或用户账号。
 

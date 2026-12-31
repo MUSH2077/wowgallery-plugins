@@ -1,6 +1,33 @@
 const webOrigin = 'https://manhuabika.com';
 Map describeComic() {
-  final description = comicDescription(authSpec());
+  final sorts = [
+    {'value': 'dd', 'label': pluginTextFallback('sortNewest'), 'labelKey': 'sortNewest'},
+    {'value': 'da', 'label': pluginTextFallback('sortOldest'), 'labelKey': 'sortOldest'},
+    {'value': 'ld', 'label': pluginTextFallback('sortLikes'), 'labelKey': 'sortLikes'},
+    {'value': 'vd', 'label': pluginTextFallback('sortViews'), 'labelKey': 'sortViews'},
+  ];
+  final description = comicDescription(
+    authSpec(),
+    browseSpecs: [
+      {'entry': 'home', 'sorts': sorts},
+      {'operation': 'search', 'sorts': sorts},
+    ],
+    presentation: {
+      'presets': ['album_grid', 'grid'],
+      'chrome': {'headerStyle': 'compact'},
+      'work.card': {
+        'blocks': [
+          {
+            'id': 'pages',
+            'type': 'statistics',
+            'dataKey': 'pageCount',
+            'label': pluginTextFallback('chapter'),
+            'labelKey': 'chapter',
+          },
+        ],
+      },
+    },
+  );
   // Application credentials belong to this source connection. Signing out
   // clears the user session, while removing the connection clears both.
   description['settings'] = [
@@ -116,17 +143,29 @@ Future<Map> requestApi(String path, Map credentials, {Map? body}) async {
   if (!configured(credentials)) return fail('setup', 'configuration');
   if (!signingIn && !validHeader(token)) return fail('auth', 'auth');
   final method = body == null ? 'GET' : 'POST';
-  final entropy = obj(await hostCall('crypto', {'kind': 'pkce'}));
-  final nonce = str(entropy['challenge'])
-      .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')
-      .toLowerCase();
-  if (nonce.length < 32) return fail('auth', 'auth');
-  final random = nonce.substring(0, 32);
+  final rng = obj(await hostCall('crypto', {'kind': 'randomHex', 'bytes': 16}));
+  var random = str(rng['value']).toLowerCase();
+  if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(random)) {
+    final entropy = obj(await hostCall('crypto', {'kind': 'pkce'}));
+    final nonce = str(entropy['challenge'])
+        .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')
+        .toLowerCase();
+    if (nonce.length < 32) return fail('auth', 'auth');
+    random = nonce.substring(0, 32);
+  }
   final time = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-  final signature = signedRequest(
-    secret,
-    '$path$time$random$method$key'.toLowerCase(),
+  final message = '$path$time$random$method$key'.toLowerCase();
+  final mac = obj(
+    await hostCall('crypto', {
+      'kind': 'hmacSha256',
+      'key': secret,
+      'message': message,
+    }),
   );
+  final hostSig = str(mac['value']).toLowerCase();
+  final signature = RegExp(r'^[0-9a-f]{64}$').hasMatch(hostSig)
+      ? hostSig
+      : signedRequest(secret, message);
   final res = obj(
     await hostCall('http', {
       'url': '$api$path',
@@ -229,7 +268,12 @@ Map comic(Map value, {List? chapters}) => book(
   chapters: chapters,
 );
 
-Future<Map> listing(String query, Map cursor, Map credentials) async {
+Future<Map> listing(
+  String query,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
   if (query.startsWith('https://') || query.startsWith('http://')) {
     const prefix = '$webOrigin/comic/';
     if (cursor.isNotEmpty || !query.startsWith(prefix))
@@ -244,12 +288,16 @@ Future<Map> listing(String query, Map cursor, Map credentials) async {
   }
   final page = cursor.isEmpty ? 1 : number(cursor['page']);
   if (page < 1 || page > 10000) return fail('query', 'query');
+  final rawSort = str(params['sort']);
+  final sort = const ['dd', 'da', 'ld', 'vd'].contains(rawSort)
+      ? rawSort
+      : 'dd';
   final res = query.isEmpty
-      ? await requestApi('comics?page=$page&s=dd', credentials)
+      ? await requestApi('comics?page=$page&s=$sort', credentials)
       : await requestApi(
           'comics/advanced-search?page=$page',
           credentials,
-          body: {'keyword': query, 'categories': [], 's': 'dd'},
+          body: {'keyword': query, 'categories': [], 's': sort},
         );
   if (failed(res)) return res;
   final result = obj(res['comics']);
@@ -294,19 +342,39 @@ Future<Map> detail(String id, Map credentials) async {
   final chapters = <Map>[], assets = <Map>[];
   final seen = <String>[];
   final endpoint = reading ? 'order/${parts.last}/pages' : 'eps';
-  var title = '';
-  for (var page = 1; page <= 20; page++) {
-    final res = await requestApi(
-      'comics/$key/$endpoint?page=$page',
+  final first = await requestApi('comics/$key/$endpoint?page=1', credentials);
+  if (failed(first)) return first;
+  final firstResult = obj(first[reading ? 'pages' : 'eps']);
+  final totalPages = number(firstResult['pages']);
+  if (number(firstResult['page']) != 1 ||
+      totalPages < 1 ||
+      rows(firstResult['docs']).isEmpty) {
+    return fail('content', 'content');
+  }
+  if (totalPages > 20) return fail('limit', 'content');
+  final pageResponses = <Map>[first];
+  if (totalPages > 1) {
+    final batchError = await _fetchPagesBatched(
+      key,
+      endpoint,
       credentials,
+      2,
+      totalPages,
+      pageResponses,
     );
-    if (failed(res)) return res;
+    if (batchError != null) return batchError;
+  }
+  var title = '';
+  for (var idx = 0; idx < pageResponses.length; idx++) {
+    final res = pageResponses[idx];
+    final expectedPage = idx + 1;
     final result = obj(res[reading ? 'pages' : 'eps']);
-    if (number(result['page']) != page ||
-        number(result['pages']) < page ||
-        rows(result['docs']).isEmpty)
+    if (number(result['page']) != expectedPage ||
+        number(result['pages']) != totalPages ||
+        rows(result['docs']).isEmpty) {
       return fail('content', 'content');
-    if (reading) title = str(obj(res['ep'])['title']);
+    }
+    if (reading && expectedPage == 1) title = str(obj(res['ep'])['title']);
     for (final row in rows(result['docs'])) {
       if (reading) {
         final media = picture(row['media']);
@@ -329,23 +397,43 @@ Future<Map> detail(String id, Map credentials) async {
         });
       }
     }
-    if (page == number(result['pages'])) {
-      if (reading)
-        return await preparedChapter(
-          id,
-          title.isEmpty ? '#${parts.last}' : title,
-          assets,
-        );
-      chapters.sort((a, b) => a['order'].compareTo(b['order']));
-      final result = comic(info, chapters: chapters);
-      if (linked) {
-        result['id'] = id;
-        result['pageUrl'] = '$webOrigin/comic/$key';
-      }
-      return result;
-    }
   }
-  return fail('limit', 'content');
+  if (reading) {
+    return await preparedChapter(
+      id,
+      title.isEmpty ? '#${parts.last}' : title,
+      assets,
+    );
+  }
+  chapters.sort((a, b) => a['order'].compareTo(b['order']));
+  final result = comic(info, chapters: chapters);
+  if (linked) {
+    result['id'] = id;
+    result['pageUrl'] = '$webOrigin/comic/$key';
+  }
+  return result;
+}
+
+Future<Map?> _fetchPagesBatched(
+  String key,
+  String endpoint,
+  Map credentials,
+  int start,
+  int end,
+  List<Map> out,
+) async {
+  if (start > end) return null;
+  final stop = start + 3 <= end ? start + 3 : end;
+  final futures = <Future<Map>>[];
+  for (var page = start; page <= stop; page++) {
+    futures.add(requestApi('comics/$key/$endpoint?page=$page', credentials));
+  }
+  final batch = await Future.wait(futures);
+  for (final item in batch) {
+    if (failed(item)) return item;
+    out.add(item);
+  }
+  return await _fetchPagesBatched(key, endpoint, credentials, stop + 1, end, out);
 }
 
 Future<Map> resolvePage(String id, String asset, Map credentials) async {

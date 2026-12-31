@@ -23,13 +23,64 @@ Future<Map> accountInfo(Map credentials) async {
   return {'id': id, 'name': 'E-Hentai #$id'};
 }
 
-Future<Map> listing(String query, Map cursor, Map credentials) async {
+List comicBrowseSpecs() {
+  final filters = [
+    {
+      'key': 'category',
+      'label': pluginTextFallback('filterCategory'),
+      'labelKey': 'filterCategory',
+      'type': 'select',
+      'default': '0',
+      'options': [
+        {'value': '0', 'label': pluginTextFallback('catAll'), 'labelKey': 'catAll'},
+        {'value': '1021', 'label': pluginTextFallback('catDoujinshi'), 'labelKey': 'catDoujinshi'},
+        {'value': '1019', 'label': pluginTextFallback('catManga'), 'labelKey': 'catManga'},
+        {'value': '1015', 'label': pluginTextFallback('catArtistCg'), 'labelKey': 'catArtistCg'},
+        {'value': '991', 'label': pluginTextFallback('catNonH'), 'labelKey': 'catNonH'},
+        {'value': '767', 'label': pluginTextFallback('catImageSet'), 'labelKey': 'catImageSet'},
+      ],
+    },
+  ];
+  return [
+    {'entry': 'home', 'filters': filters},
+    {'operation': 'search', 'filters': filters},
+  ];
+}
+
+Map comicPresentation() => {
+  'presets': ['album_grid', 'grid'],
+  'chrome': {'headerStyle': 'compact'},
+  'work.card': {
+    'blocks': [
+      {
+        'id': 'pages',
+        'type': 'statistics',
+        'dataKey': 'pageCount',
+        'label': pluginTextFallback('chapter'),
+        'labelKey': 'chapter',
+      },
+    ],
+  },
+};
+
+Future<Map> listing(
+  String query,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
   final next = str(cursor['next']);
   if (cursor.isNotEmpty && !positive(next)) return fail('query', 'query');
+  final filters = obj(params['filters']);
+  final rawCat = str(filters['category']);
+  final fCats = const ['1021', '1019', '1015', '991', '767'].contains(rawCat)
+      ? rawCat
+      : '';
   final res = await web(
     '/',
     credentials,
     query: {
+      if (fCats.isNotEmpty) 'f_cats': fCats,
       if (query.isNotEmpty) 'f_search': query,
       if (next.isNotEmpty) 'next': next,
     },

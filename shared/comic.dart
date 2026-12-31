@@ -11,7 +11,7 @@ Map fail(String key, String code) => {
 };
 bool failed(Map result) => result['_error'] != null;
 
-Map comicDescription(Map auth) => {
+Map comicDescription(Map auth, {List? browseSpecs, Map? presentation}) => {
   'operations': [
     'browse',
     'search',
@@ -29,6 +29,9 @@ Map comicDescription(Map auth) => {
       'layoutPreset': 'album_grid',
     },
   ],
+  if (browseSpecs != null && browseSpecs.isNotEmpty) 'browseSpecs': browseSpecs,
+  if (presentation != null && presentation.isNotEmpty)
+    'presentation': presentation,
   'search': {
     'defaultEntry': 'home',
     'scopeKey': 'search',
@@ -238,7 +241,7 @@ Future<dynamic> sourcePlugin(Map request) async {
   if (op == 'search' || op == 'browse') {
     final query = op == 'search' ? str(p['query']) : '';
     if (query.length > 256) return fail('query', 'query');
-    return await listing(query, obj(p['cursor']), credentials);
+    return await listing(query, obj(p['cursor']), credentials, p);
   }
   if (op == 'getWork') return await detail(str(p['id']), credentials);
   if (op == 'resolveMedia') {

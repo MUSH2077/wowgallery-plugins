@@ -1,4 +1,6 @@
-# E-Hentai 0.1.1 · 普通站漫画来源
+# E-Hentai 0.1.3 · 普通站漫画来源
+
+0.1.3 补齐真实分类筛选 `f_cats`（不虚构远端排序）与完整 `presentation` 声明，并新增离线示例回归测试。未改变权限、域名或登录方式。
 
 [官方 API 文档](https://ehwiki.org/wiki/API) 提供画廊元数据，网页搜索、分页与单页阅读使用 [普通站](https://e-hentai.org/) 的 HTML。按 2026-12-29 匿名检索页和详情页的 DOM 结构独立编写。未纳入第三方源码、作品或 Cookie。独立使用 e-hentai 标识，避免覆盖早期 ehentai 搜图服务及其授权。
 

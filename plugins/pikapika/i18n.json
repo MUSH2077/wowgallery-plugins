@@ -26,7 +26,11 @@
       "secret": "获授权的签名密钥",
       "setup": "哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。",
       "expired": "哔咔会话已失效，请重新登录。",
-      "loginFailed": "登录失败，请检查用户名或邮箱、密码和应用授权。"
+      "loginFailed": "登录失败，请检查用户名或邮箱、密码和应用授权。",
+      "sortNewest": "新到旧",
+      "sortOldest": "旧到新",
+      "sortLikes": "最多点赞",
+      "sortViews": "最多观看"
     },
     "en": {
       "name": "PikaPika",
@@ -53,7 +57,11 @@
       "secret": "Authorized signing key",
       "setup": "Native access requires app authorization. Set an authorized API key and signing key in Connection and directory before signing in.",
       "expired": "Your PikaPika session has expired. Please sign in again.",
-      "loginFailed": "Sign-in failed. Check the username or email, password and app access."
+      "loginFailed": "Sign-in failed. Check the username or email, password and app access.",
+      "sortNewest": "Newest",
+      "sortOldest": "Oldest",
+      "sortLikes": "Most liked",
+      "sortViews": "Most viewed"
     }
   }
 }

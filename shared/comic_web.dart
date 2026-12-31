@@ -1,4 +1,8 @@
-Map describeComic() => comicDescription(authSpec());
+Map describeComic() => comicDescription(
+  authSpec(),
+  browseSpecs: comicBrowseSpecs(),
+  presentation: comicPresentation(),
+);
 Map authSpec() => {
   'kind': 'webview',
   'credentialKeys': ['userId', 'accountName', 'authToken', 'clientId'],

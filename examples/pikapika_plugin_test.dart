@@ -250,4 +250,125 @@ void main() {
       expect(calls.length, 5);
     },
   );
+
+  test('uses randomHex and hmacSha256 without pkce, and batches multi-page eps', () async {
+    final cryptoKinds = <String>[];
+    final epsOrder = <int>[];
+    store
+      ..addAll(connection)
+      ..addAll({'authToken': 'test-session', 'userId': 'sample'});
+    final res = await const PluginRuntime(diagnostics: true).execute(
+      source: source,
+      request: {
+        'operation': 'getWork',
+        'parameters': {'id': id},
+        'config': {},
+      },
+      host: (method, args) async {
+        if (method == 'credentials') return {...store};
+        if (method == 'crypto') {
+          cryptoKinds.add('${args['kind']}');
+          if (args['kind'] == 'randomHex') {
+            return {'value': '0123456789abcdef0123456789abcdef'};
+          }
+          if (args['kind'] == 'hmacSha256') {
+            return {'value': List.filled(64, 'a').join()};
+          }
+          throw StateError('Unexpected crypto kind ${args['kind']}');
+        }
+        if (method != 'http') throw StateError(method);
+        final uri = Uri.parse(args['url'] as String);
+        if (uri.path == '/comics/$id') {
+          return {
+            'status': 200,
+            'data': {
+              'code': 200,
+              'data': {
+                'comic': {
+                  '_id': id,
+                  'title': 'Batched',
+                  'thumb': {'path': 'jacket.png'},
+                },
+              },
+            },
+          };
+        }
+        final page = int.parse(uri.queryParameters['page'] ?? '1');
+        epsOrder.add(page);
+        if (page > 1) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        return {
+          'status': 200,
+          'data': {
+            'code': 200,
+            'data': {
+              'eps': {
+                'docs': [
+                  {'order': page, 'title': 'Ep $page'},
+                ],
+                'page': page,
+                'pages': 5,
+              },
+            },
+          },
+        };
+      },
+    ) as Map;
+    expect(cryptoKinds, isNot(contains('pkce')));
+    expect(cryptoKinds, contains('randomHex'));
+    expect(cryptoKinds, contains('hmacSha256'));
+    expect(epsOrder.first, 1);
+    expect(epsOrder.toSet(), {1, 2, 3, 4, 5});
+    final chapters = (res['extensions']['chapters'] as List).cast<Map>();
+    expect(chapters.map((c) => c['order']), [1, 2, 3, 4, 5]);
+  });
+
+  test('describe declares top-level sorts and search sends selected sort', () async {
+    final desc = await const PluginRuntime().execute(
+      source: source,
+      request: {'operation': 'describe', 'parameters': {}, 'config': {}},
+      host: (_, __) async => {},
+    ) as Map;
+    final specs = (desc['browseSpecs'] as List).cast<Map>();
+    final home = specs.singleWhere((s) => s['entry'] == 'home');
+    expect((home['sorts'] as List).map((s) => s['value']), [
+      'dd',
+      'da',
+      'ld',
+      'vd',
+    ]);
+    store
+      ..addAll(connection)
+      ..addAll({'authToken': 'test-session', 'userId': 'sample'});
+    Map? seenBody;
+    await const PluginRuntime().execute(
+      source: source,
+      request: {
+        'operation': 'search',
+        'parameters': {'query': 'demo', 'sort': 'ld'},
+        'config': {},
+      },
+      host: (method, args) async {
+        if (method == 'credentials') return {...store};
+        if (method == 'crypto') {
+          if (args['kind'] == 'randomHex') {
+            return {'value': '0123456789abcdef0123456789abcdef'};
+          }
+          return {'value': List.filled(64, 'b').join()};
+        }
+        seenBody = args['data'] as Map?;
+        return {
+          'status': 200,
+          'data': {
+            'code': 200,
+            'data': {
+              'comics': {'docs': [], 'page': 1, 'pages': 1},
+            },
+          },
+        };
+      },
+    );
+    expect(seenBody?['s'], 'ld');
+  });
 }

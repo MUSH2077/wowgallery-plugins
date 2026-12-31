@@ -1,4 +1,6 @@
-# JMComic 0.1.2 · 漫画来源
+# JMComic 0.1.5 · 漫画来源
+
+0.1.5 将分片页 MD5 校验合并为单次 `md5Batch` RPC（兼容旧宿主逐页回退），并补齐顶层 `sorts`（最新 / 最多观看 / 最多图片 / 最多收藏）与完整 `presentation` 声明。未改变权限、域名或登录方式。
 
 本插件以 [JMComic 网页](https://18comic.ink/) 的公开目录、检索和作品页为输入。未确认面向第三方的官方 SDK。参考仍在更新的 [JMComic-Crawler-Python 网页客户端](https://github.com/hect0x7/JMComic-Crawler-Python/blob/8bbd5cc1de4901f9e5fcd7df65bba799abfb9b65/src/jmcomic/jm_client_impl.py) 和 [页面字段](https://github.com/hect0x7/JMComic-Crawler-Python/blob/8bbd5cc1de4901f9e5fcd7df65bba799abfb9b65/src/jmcomic/jm_toolkit.py)，版本为 2026-12-23 的 8bbd5cc，MIT。只核对行为和数据格式，独立编写 Dart 适配。未引入上游代码、客户端凭据或作品。
 

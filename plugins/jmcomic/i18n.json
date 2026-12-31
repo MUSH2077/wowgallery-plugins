@@ -19,7 +19,11 @@
       "unsupported": "不支持该操作",
       "chapter": "正文",
       "limit": "目录超出单次读取范围，未返回不完整的章节",
-      "layout": "无法确认这页漫画的排版，请在原站查看"
+      "layout": "无法确认这页漫画的排版，请在原站查看",
+      "sortLatest": "最新",
+      "sortViews": "最多观看",
+      "sortPictures": "最多图片",
+      "sortFavorites": "最多收藏"
     },
     "en": {
       "name": "JMComic",
@@ -39,7 +43,11 @@
       "unsupported": "Unsupported operation",
       "chapter": "Read",
       "limit": "Too many pages to load safely. No partial chapter was returned.",
-      "layout": "Unknown page layout. Please open the original site."
+      "layout": "Unknown page layout. Please open the original site.",
+      "sortLatest": "Latest",
+      "sortViews": "Most viewed",
+      "sortPictures": "Most pages",
+      "sortFavorites": "Most favorited"
     }
   }
 }

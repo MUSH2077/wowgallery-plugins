@@ -109,7 +109,7 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'bilibili');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.21');
+    expect(manifest.version, '1.6.22');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors', 'communityService']);
     expect(manifest.domains, isNot(contains('txl3.nexitech.cn')));
     expect(manifest.domains, isNot(contains('zz12.yirujs.com')));
@@ -504,5 +504,62 @@ void main() {
     final actions = (desc['actions'] as List).cast<Map>();
     final triple = actions.singleWhere((a) => a['id'] == 'videoTriple');
     expect(triple['hidden'], isTrue);
+  });
+
+  test('search promotes order into top-level sorts and preserves searchOrder fallback', () async {
+    final source = sourceFile.readAsStringSync();
+    final desc = Map<String, dynamic>.from(
+      await const PluginRuntime().execute(
+        source: source,
+        request: {'operation': 'describe', 'parameters': {}},
+        host: _BiliOfflineHarness().host,
+      ) as Map,
+    );
+    final specs = (desc['browseSpecs'] as List).cast<Map>();
+    final search = specs.singleWhere((s) => s['operation'] == 'search');
+    final sorts = (search['sorts'] as List).cast<Map>();
+    expect(sorts.map((s) => s['value']), [
+      'totalrank',
+      'click',
+      'pubdate',
+      'dm',
+      'stow',
+    ]);
+    final filters = (search['filters'] as List).cast<Map>();
+    expect(filters.any((f) => f['key'] == 'searchOrder'), isFalse);
+
+    final harness = _BiliOfflineHarness()..login();
+    harness.replies['/x/web-interface/wbi/search/type'] = {
+      'code': 0,
+      'data': {'result': [], 'numPages': 0, 'page': 1},
+    };
+    Future<Object?> runSearch(Map<String, dynamic> params) =>
+        const PluginRuntime().execute(
+          source: source,
+          request: {'operation': 'search', 'parameters': params},
+          host: harness.host,
+        );
+
+    final r1 = await runSearch({
+      'query': 'test',
+      'resultType': 'works',
+      'sort': 'click',
+    });
+    final r2 = await runSearch({
+      'query': 'test',
+      'resultType': 'works',
+      'filters': {'searchOrder': 'pubdate'},
+    });
+    final searchReqs = harness.requests
+        .where((r) => Uri.parse('${r['url']}').path == '/x/web-interface/wbi/search/type')
+        .toList();
+    expect(searchReqs, hasLength(2), reason: 'r1=$r1 r2=$r2 reqs=${harness.requests}');
+    String orderOf(Map<String, dynamic> req) {
+      final q = req['query'];
+      if (q is Map && q['order'] != null) return '${q['order']}';
+      return Uri.parse('${req['url']}').queryParameters['order'] ?? '';
+    }
+    expect(orderOf(searchReqs[0]), 'click');
+    expect(orderOf(searchReqs[1]), 'pubdate');
   });
 }

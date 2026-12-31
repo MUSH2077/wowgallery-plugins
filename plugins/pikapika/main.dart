@@ -1,7 +1,7 @@
-// Generated UI catalog: 972707512209e89af37ed8a79a31d2344dee66770e0c5f0354cf92a36abebe95
+// Generated UI catalog: 81402f26d68c54fb15607fc657edc4bb8a33a081c5d7f7d52a35a3a551d62051
 import 'dart:convert';
-final _pluginMessageKeys = <String,String>{"PikaPika":"name","最新漫画":"latest","设置":"settings","漫画":"works","按标题、作者或标签搜索":"search","登录 PikaPika":"signIn","用户名和密码登录":"apiLogin","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请在「账号与授权」登录哔咔。":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","目录超出单次读取范围，未返回不完整的章节":"limit","用户名或邮箱":"email","密码":"password","获授权的 API Key":"key","获授权的签名密钥":"secret","哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。":"setup","哔咔会话已失效，请重新登录。":"expired","登录失败，请检查用户名或邮箱、密码和应用授权。":"loginFailed"};
-final _pluginMessageTemplates = <String,String>{"name":"PikaPika","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 PikaPika","apiLogin":"用户名和密码登录","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请在「账号与授权」登录哔咔。","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","limit":"目录超出单次读取范围，未返回不完整的章节","email":"用户名或邮箱","password":"密码","key":"获授权的 API Key","secret":"获授权的签名密钥","setup":"哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。","expired":"哔咔会话已失效，请重新登录。","loginFailed":"登录失败，请检查用户名或邮箱、密码和应用授权。"};
+final _pluginMessageKeys = <String,String>{"PikaPika":"name","最新漫画":"latest","设置":"settings","漫画":"works","按标题、作者或标签搜索":"search","登录 PikaPika":"signIn","用户名和密码登录":"apiLogin","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请在「账号与授权」登录哔咔。":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","目录超出单次读取范围，未返回不完整的章节":"limit","用户名或邮箱":"email","密码":"password","获授权的 API Key":"key","获授权的签名密钥":"secret","哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。":"setup","哔咔会话已失效，请重新登录。":"expired","登录失败，请检查用户名或邮箱、密码和应用授权。":"loginFailed","新到旧":"sortNewest","旧到新":"sortOldest","最多点赞":"sortLikes","最多观看":"sortViews"};
+final _pluginMessageTemplates = <String,String>{"name":"PikaPika","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 PikaPika","apiLogin":"用户名和密码登录","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请在「账号与授权」登录哔咔。","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","limit":"目录超出单次读取范围，未返回不完整的章节","email":"用户名或邮箱","password":"密码","key":"获授权的 API Key","secret":"获授权的签名密钥","setup":"哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。","expired":"哔咔会话已失效，请重新登录。","loginFailed":"登录失败，请检查用户名或邮箱、密码和应用授权。","sortNewest":"新到旧","sortOldest":"旧到新","sortLikes":"最多点赞","sortViews":"最多观看"};
 // Tables are generated from this plugin's authored catalog, never a shared lexicon.
 String? pluginTextKey(String value) => _pluginMessageKeys[value];
 
@@ -26,7 +26,7 @@ Map fail(String key, String code) => <String, dynamic>{
 };
 bool failed(Map result) => result['_error'] != null;
 
-Map comicDescription(Map auth) => <String, dynamic>{
+Map comicDescription(Map auth, {List? browseSpecs, Map? presentation}) => <String, dynamic>{
   'operations': [
     'browse',
     'search',
@@ -44,6 +44,9 @@ Map comicDescription(Map auth) => <String, dynamic>{
       'layoutPreset': 'album_grid',
     },
   ],
+  if (browseSpecs != null && browseSpecs.isNotEmpty) 'browseSpecs': browseSpecs,
+  if (presentation != null && presentation.isNotEmpty)
+    'presentation': presentation,
   'search': <String, dynamic>{
     'defaultEntry': 'home',
     'scopeKey': 'search',
@@ -253,7 +256,7 @@ Future<dynamic> _sourcePlugin(Map request) async {
   if (op == 'search' || op == 'browse') {
     final query = op == 'search' ? str(p['query']) : '';
     if (query.length > 256) return fail('query', 'query');
-    return await listing(query, obj(p['cursor']), credentials);
+    return await listing(query, obj(p['cursor']), credentials, p);
   }
   if (op == 'getWork') return await detail(str(p['id']), credentials);
   if (op == 'resolveMedia') {
@@ -416,7 +419,34 @@ String signedRequest(String secret, String message) {
 
 const webOrigin = 'https://manhuabika.com';
 Map describeComic() {
-  final description = comicDescription(authSpec());
+  final sorts = [
+    <String, dynamic>{'value': 'dd', 'label': pluginTextFallback('sortNewest'), 'labelKey': 'sortNewest'},
+    <String, dynamic>{'value': 'da', 'label': pluginTextFallback('sortOldest'), 'labelKey': 'sortOldest'},
+    <String, dynamic>{'value': 'ld', 'label': pluginTextFallback('sortLikes'), 'labelKey': 'sortLikes'},
+    <String, dynamic>{'value': 'vd', 'label': pluginTextFallback('sortViews'), 'labelKey': 'sortViews'},
+  ];
+  final description = comicDescription(
+    authSpec(),
+    browseSpecs: [
+      <String, dynamic>{'entry': 'home', 'sorts': sorts},
+      <String, dynamic>{'operation': 'search', 'sorts': sorts},
+    ],
+    presentation: <String, dynamic>{
+      'presets': ['album_grid', 'grid'],
+      'chrome': <String, dynamic>{'headerStyle': 'compact'},
+      'work.card': <String, dynamic>{
+        'blocks': [
+          <String, dynamic>{
+            'id': 'pages',
+            'type': 'statistics',
+            'dataKey': 'pageCount',
+            'label': pluginTextFallback('chapter'),
+            'labelKey': 'chapter',
+          },
+        ],
+      },
+    },
+  );
   // Application credentials belong to this source connection. Signing out
   // clears the user session, while removing the connection clears both.
   description['settings'] = [
@@ -532,17 +562,29 @@ Future<Map> requestApi(String path, Map credentials, {Map? body}) async {
   if (!configured(credentials)) return fail('setup', 'configuration');
   if (!signingIn && !validHeader(token)) return fail('auth', 'auth');
   final method = body == null ? 'GET' : 'POST';
-  final entropy = obj(await hostCall('crypto', <String, dynamic>{'kind': 'pkce'}));
-  final nonce = str(entropy['challenge'])
-      .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')
-      .toLowerCase();
-  if (nonce.length < 32) return fail('auth', 'auth');
-  final random = nonce.substring(0, 32);
+  final rng = obj(await hostCall('crypto', <String, dynamic>{'kind': 'randomHex', 'bytes': 16}));
+  var random = str(rng['value']).toLowerCase();
+  if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(random)) {
+    final entropy = obj(await hostCall('crypto', <String, dynamic>{'kind': 'pkce'}));
+    final nonce = str(entropy['challenge'])
+        .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')
+        .toLowerCase();
+    if (nonce.length < 32) return fail('auth', 'auth');
+    random = nonce.substring(0, 32);
+  }
   final time = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-  final signature = signedRequest(
-    secret,
-    '$path$time$random$method$key'.toLowerCase(),
+  final message = '$path$time$random$method$key'.toLowerCase();
+  final mac = obj(
+    await hostCall('crypto', <String, dynamic>{
+      'kind': 'hmacSha256',
+      'key': secret,
+      'message': message,
+    }),
   );
+  final hostSig = str(mac['value']).toLowerCase();
+  final signature = RegExp(r'^[0-9a-f]{64}$').hasMatch(hostSig)
+      ? hostSig
+      : signedRequest(secret, message);
   final res = obj(
     await hostCall('http', <String, dynamic>{
       'url': '$api$path',
@@ -645,7 +687,12 @@ Map comic(Map value, {List? chapters}) => book(
   chapters: chapters,
 );
 
-Future<Map> listing(String query, Map cursor, Map credentials) async {
+Future<Map> listing(
+  String query,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
   if (query.startsWith('https://') || query.startsWith('http://')) {
     const prefix = '$webOrigin/comic/';
     if (cursor.isNotEmpty || !query.startsWith(prefix))
@@ -660,12 +707,16 @@ Future<Map> listing(String query, Map cursor, Map credentials) async {
   }
   final page = cursor.isEmpty ? 1 : number(cursor['page']);
   if (page < 1 || page > 10000) return fail('query', 'query');
+  final rawSort = str(params['sort']);
+  final sort = const ['dd', 'da', 'ld', 'vd'].contains(rawSort)
+      ? rawSort
+      : 'dd';
   final res = query.isEmpty
-      ? await requestApi('comics?page=$page&s=dd', credentials)
+      ? await requestApi('comics?page=$page&s=$sort', credentials)
       : await requestApi(
           'comics/advanced-search?page=$page',
           credentials,
-          body: <String, dynamic>{'keyword': query, 'categories': [], 's': 'dd'},
+          body: <String, dynamic>{'keyword': query, 'categories': [], 's': sort},
         );
   if (failed(res)) return res;
   final result = obj(res['comics']);
@@ -710,19 +761,39 @@ Future<Map> detail(String id, Map credentials) async {
   final chapters = <Map>[], assets = <Map>[];
   final seen = <String>[];
   final endpoint = reading ? 'order/${parts.last}/pages' : 'eps';
-  var title = '';
-  for (var page = 1; page <= 20; page++) {
-    final res = await requestApi(
-      'comics/$key/$endpoint?page=$page',
+  final first = await requestApi('comics/$key/$endpoint?page=1', credentials);
+  if (failed(first)) return first;
+  final firstResult = obj(first[reading ? 'pages' : 'eps']);
+  final totalPages = number(firstResult['pages']);
+  if (number(firstResult['page']) != 1 ||
+      totalPages < 1 ||
+      rows(firstResult['docs']).isEmpty) {
+    return fail('content', 'content');
+  }
+  if (totalPages > 20) return fail('limit', 'content');
+  final pageResponses = <Map>[first];
+  if (totalPages > 1) {
+    final batchError = await _fetchPagesBatched(
+      key,
+      endpoint,
       credentials,
+      2,
+      totalPages,
+      pageResponses,
     );
-    if (failed(res)) return res;
+    if (batchError != null) return batchError;
+  }
+  var title = '';
+  for (var idx = 0; idx < pageResponses.length; idx++) {
+    final res = pageResponses[idx];
+    final expectedPage = idx + 1;
     final result = obj(res[reading ? 'pages' : 'eps']);
-    if (number(result['page']) != page ||
-        number(result['pages']) < page ||
-        rows(result['docs']).isEmpty)
+    if (number(result['page']) != expectedPage ||
+        number(result['pages']) != totalPages ||
+        rows(result['docs']).isEmpty) {
       return fail('content', 'content');
-    if (reading) title = str(obj(res['ep'])['title']);
+    }
+    if (reading && expectedPage == 1) title = str(obj(res['ep'])['title']);
     for (final row in rows(result['docs'])) {
       if (reading) {
         final media = picture(row['media']);
@@ -745,23 +816,43 @@ Future<Map> detail(String id, Map credentials) async {
         });
       }
     }
-    if (page == number(result['pages'])) {
-      if (reading)
-        return await preparedChapter(
-          id,
-          title.isEmpty ? '#${parts.last}' : title,
-          assets,
-        );
-      chapters.sort((a, b) => a['order'].compareTo(b['order']));
-      final result = comic(info, chapters: chapters);
-      if (linked) {
-        result['id'] = id;
-        result['pageUrl'] = '$webOrigin/comic/$key';
-      }
-      return result;
-    }
   }
-  return fail('limit', 'content');
+  if (reading) {
+    return await preparedChapter(
+      id,
+      title.isEmpty ? '#${parts.last}' : title,
+      assets,
+    );
+  }
+  chapters.sort((a, b) => a['order'].compareTo(b['order']));
+  final result = comic(info, chapters: chapters);
+  if (linked) {
+    result['id'] = id;
+    result['pageUrl'] = '$webOrigin/comic/$key';
+  }
+  return result;
+}
+
+Future<Map?> _fetchPagesBatched(
+  String key,
+  String endpoint,
+  Map credentials,
+  int start,
+  int end,
+  List<Map> out,
+) async {
+  if (start > end) return null;
+  final stop = start + 3 <= end ? start + 3 : end;
+  final futures = <Future<Map>>[];
+  for (var page = start; page <= stop; page++) {
+    futures.add(requestApi('comics/$key/$endpoint?page=$page', credentials));
+  }
+  final batch = await Future.wait(futures);
+  for (final item in batch) {
+    if (failed(item)) return item;
+    out.add(item);
+  }
+  return await _fetchPagesBatched(key, endpoint, credentials, stop + 1, end, out);
 }
 
 Future<Map> resolvePage(String id, String asset, Map credentials) async {

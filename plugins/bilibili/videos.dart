@@ -2107,7 +2107,9 @@ Map biliDynamicVideo(Map value) {
 Future<Map> biliWorkSearch(String input, Map p, Map session) async {
   final filters = biliMap(p['filters']);
   final type = filters['mediaType'] ?? p['mediaType'] ?? 'video';
-  final order = biliString(filters['searchOrder'] ?? p['searchOrder'] ?? 'totalrank');
+  final order = biliString(
+    p['sort'] ?? filters['searchOrder'] ?? p['searchOrder'] ?? 'totalrank',
+  );
   final duration = biliString(filters['searchDuration'] ?? p['searchDuration'] ?? '0');
   final page = biliMap(p['cursor'])['page'] ?? 1;
   if (!['video', 'media_bangumi', 'media_ft'].contains(type) ||

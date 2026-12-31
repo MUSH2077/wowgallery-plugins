@@ -4068,7 +4068,9 @@ Map biliDynamicVideo(Map value) {
 Future<Map> biliWorkSearch(String input, Map p, Map session) async {
   final filters = biliMap(p['filters']);
   final type = filters['mediaType'] ?? p['mediaType'] ?? 'video';
-  final order = biliString(filters['searchOrder'] ?? p['searchOrder'] ?? 'totalrank');
+  final order = biliString(
+    p['sort'] ?? filters['searchOrder'] ?? p['searchOrder'] ?? 'totalrank',
+  );
   final duration = biliString(filters['searchDuration'] ?? p['searchDuration'] ?? '0');
   final page = biliMap(p['cursor'])['page'] ?? 1;
   if (!['video', 'media_bangumi', 'media_ft'].contains(type) ||
@@ -5885,6 +5887,13 @@ Map biliDescription() => <String, dynamic>{
     },
     <String, dynamic>{
       'operation': 'search',
+      'sorts': [
+        <String, dynamic>{'value': 'totalrank', 'label': '综合排序', 'labelKey': 'orderTotalRank', 'when': <String, dynamic>{'resultType': 'works', 'mediaType': 'video'}},
+        <String, dynamic>{'value': 'click', 'label': '最多播放', 'labelKey': 'orderClick', 'when': <String, dynamic>{'resultType': 'works', 'mediaType': 'video'}},
+        <String, dynamic>{'value': 'pubdate', 'label': '最新发布', 'labelKey': 'orderPubdate', 'when': <String, dynamic>{'resultType': 'works', 'mediaType': 'video'}},
+        <String, dynamic>{'value': 'dm', 'label': '最多弹幕', 'labelKey': 'orderDanmaku', 'when': <String, dynamic>{'resultType': 'works', 'mediaType': 'video'}},
+        <String, dynamic>{'value': 'stow', 'label': '最多收藏', 'labelKey': 'orderStow', 'when': <String, dynamic>{'resultType': 'works', 'mediaType': 'video'}},
+      ],
       'filters': [
         <String, dynamic>{
           'key': 'mediaType', 'label': '内容类型', 'labelKey': 'searchMediaType',
@@ -5893,18 +5902,6 @@ Map biliDescription() => <String, dynamic>{
             <String, dynamic>{'value': 'video', 'label': '视频', 'labelKey': 'searchVideo'},
             <String, dynamic>{'value': 'media_bangumi', 'label': '番剧', 'labelKey': 'searchBangumi'},
             <String, dynamic>{'value': 'media_ft', 'label': '影视', 'labelKey': 'searchFilm'},
-          ],
-        },
-        <String, dynamic>{
-          'key': 'searchOrder', 'label': '排序方式', 'labelKey': 'searchOrder',
-          'type': 'select', 'default': 'totalrank',
-          'when': <String, dynamic>{'resultType': 'works', 'mediaType': 'video'},
-          'options': [
-            <String, dynamic>{'value': 'totalrank', 'label': '综合排序', 'labelKey': 'orderTotalRank'},
-            <String, dynamic>{'value': 'click', 'label': '最多播放', 'labelKey': 'orderClick'},
-            <String, dynamic>{'value': 'pubdate', 'label': '最新发布', 'labelKey': 'orderPubdate'},
-            <String, dynamic>{'value': 'dm', 'label': '最多弹幕', 'labelKey': 'orderDanmaku'},
-            <String, dynamic>{'value': 'stow', 'label': '最多收藏', 'labelKey': 'orderStow'},
           ],
         },
         <String, dynamic>{

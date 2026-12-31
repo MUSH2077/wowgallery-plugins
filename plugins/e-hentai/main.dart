@@ -1,7 +1,7 @@
-// Generated UI catalog: d4a51df1a9b979ca9fd3a8f6180bd824f6df8c04c776ba09d3f04e42fbbb9f4a
+// Generated UI catalog: 51517be9998094a3777a29c3996c0db4ae16bacde92f275703117845837d64ca
 import 'dart:convert';
-final _pluginMessageKeys = <String,String>{"E-Hentai":"name","最新漫画":"latest","设置":"settings","漫画":"works","按标题、作者或标签搜索":"search","登录 E-Hentai":"signIn","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请先登录或重新授权":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","该页图片节点使用了宿主不支持的端口，请在原站查看":"node","目录超出单次读取范围，未返回不完整的章节":"limit"};
-final _pluginMessageTemplates = <String,String>{"name":"E-Hentai","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 E-Hentai","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请先登录或重新授权","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","node":"该页图片节点使用了宿主不支持的端口，请在原站查看","limit":"目录超出单次读取范围，未返回不完整的章节"};
+final _pluginMessageKeys = <String,String>{"E-Hentai":"name","最新漫画":"latest","设置":"settings","漫画":"catManga","按标题、作者或标签搜索":"search","登录 E-Hentai":"signIn","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请先登录或重新授权":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","该页图片节点使用了宿主不支持的端口，请在原站查看":"node","目录超出单次读取范围，未返回不完整的章节":"limit","分类":"filterCategory","全部":"catAll","同人志":"catDoujinshi","画师 CG":"catArtistCg","非 H":"catNonH","图集":"catImageSet"};
+final _pluginMessageTemplates = <String,String>{"name":"E-Hentai","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 E-Hentai","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请先登录或重新授权","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","node":"该页图片节点使用了宿主不支持的端口，请在原站查看","limit":"目录超出单次读取范围，未返回不完整的章节","filterCategory":"分类","catAll":"全部","catDoujinshi":"同人志","catManga":"漫画","catArtistCg":"画师 CG","catNonH":"非 H","catImageSet":"图集"};
 // Tables are generated from this plugin's authored catalog, never a shared lexicon.
 String? pluginTextKey(String value) => _pluginMessageKeys[value];
 
@@ -26,7 +26,7 @@ Map fail(String key, String code) => <String, dynamic>{
 };
 bool failed(Map result) => result['_error'] != null;
 
-Map comicDescription(Map auth) => <String, dynamic>{
+Map comicDescription(Map auth, {List? browseSpecs, Map? presentation}) => <String, dynamic>{
   'operations': [
     'browse',
     'search',
@@ -44,6 +44,9 @@ Map comicDescription(Map auth) => <String, dynamic>{
       'layoutPreset': 'album_grid',
     },
   ],
+  if (browseSpecs != null && browseSpecs.isNotEmpty) 'browseSpecs': browseSpecs,
+  if (presentation != null && presentation.isNotEmpty)
+    'presentation': presentation,
   'search': <String, dynamic>{
     'defaultEntry': 'home',
     'scopeKey': 'search',
@@ -253,7 +256,7 @@ Future<dynamic> _sourcePlugin(Map request) async {
   if (op == 'search' || op == 'browse') {
     final query = op == 'search' ? str(p['query']) : '';
     if (query.length > 256) return fail('query', 'query');
-    return await listing(query, obj(p['cursor']), credentials);
+    return await listing(query, obj(p['cursor']), credentials, p);
   }
   if (op == 'getWork') return await detail(str(p['id']), credentials);
   if (op == 'resolveMedia') {
@@ -263,7 +266,11 @@ Future<dynamic> _sourcePlugin(Map request) async {
   return fail('unsupported', 'unsupported');
 }
 
-Map describeComic() => comicDescription(authSpec());
+Map describeComic() => comicDescription(
+  authSpec(),
+  browseSpecs: comicBrowseSpecs(),
+  presentation: comicPresentation(),
+);
 Map authSpec() => <String, dynamic>{
   'kind': 'webview',
   'credentialKeys': ['userId', 'accountName', 'authToken', 'clientId'],
@@ -383,13 +390,64 @@ Future<Map> accountInfo(Map credentials) async {
   return <String, dynamic>{'id': id, 'name': 'E-Hentai #$id'};
 }
 
-Future<Map> listing(String query, Map cursor, Map credentials) async {
+List comicBrowseSpecs() {
+  final filters = [
+    <String, dynamic>{
+      'key': 'category',
+      'label': pluginTextFallback('filterCategory'),
+      'labelKey': 'filterCategory',
+      'type': 'select',
+      'default': '0',
+      'options': [
+        <String, dynamic>{'value': '0', 'label': pluginTextFallback('catAll'), 'labelKey': 'catAll'},
+        <String, dynamic>{'value': '1021', 'label': pluginTextFallback('catDoujinshi'), 'labelKey': 'catDoujinshi'},
+        <String, dynamic>{'value': '1019', 'label': pluginTextFallback('catManga'), 'labelKey': 'catManga'},
+        <String, dynamic>{'value': '1015', 'label': pluginTextFallback('catArtistCg'), 'labelKey': 'catArtistCg'},
+        <String, dynamic>{'value': '991', 'label': pluginTextFallback('catNonH'), 'labelKey': 'catNonH'},
+        <String, dynamic>{'value': '767', 'label': pluginTextFallback('catImageSet'), 'labelKey': 'catImageSet'},
+      ],
+    },
+  ];
+  return [
+    <String, dynamic>{'entry': 'home', 'filters': filters},
+    <String, dynamic>{'operation': 'search', 'filters': filters},
+  ];
+}
+
+Map comicPresentation() => <String, dynamic>{
+  'presets': ['album_grid', 'grid'],
+  'chrome': <String, dynamic>{'headerStyle': 'compact'},
+  'work.card': <String, dynamic>{
+    'blocks': [
+      <String, dynamic>{
+        'id': 'pages',
+        'type': 'statistics',
+        'dataKey': 'pageCount',
+        'label': pluginTextFallback('chapter'),
+        'labelKey': 'chapter',
+      },
+    ],
+  },
+};
+
+Future<Map> listing(
+  String query,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
   final next = str(cursor['next']);
   if (cursor.isNotEmpty && !positive(next)) return fail('query', 'query');
+  final filters = obj(params['filters']);
+  final rawCat = str(filters['category']);
+  final fCats = const ['1021', '1019', '1015', '991', '767'].contains(rawCat)
+      ? rawCat
+      : '';
   final res = await web(
     '/',
     credentials,
     query: <String, dynamic>{
+      if (fCats.isNotEmpty) 'f_cats': fCats,
       if (query.isNotEmpty) 'f_search': query,
       if (next.isNotEmpty) 'next': next,
     },

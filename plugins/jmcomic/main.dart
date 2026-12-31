@@ -1,7 +1,7 @@
-// Generated UI catalog: 12a63fb16867e8335f8934e822b9759d44278513f05fb0d932c99837aeec5bbf
+// Generated UI catalog: bfd64e6c3ba6bef903f9a9ee451b9cfb05d4dadf2a40a64aa4a6e49010c254ff
 import 'dart:convert';
-final _pluginMessageKeys = <String,String>{"JMComic":"name","最新漫画":"latest","设置":"settings","漫画":"works","按标题、作者或标签搜索":"search","登录 JMComic":"signIn","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请先登录或重新授权":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","目录超出单次读取范围，未返回不完整的章节":"limit","无法确认这页漫画的排版，请在原站查看":"layout"};
-final _pluginMessageTemplates = <String,String>{"name":"JMComic","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 JMComic","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请先登录或重新授权","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","limit":"目录超出单次读取范围，未返回不完整的章节","layout":"无法确认这页漫画的排版，请在原站查看"};
+final _pluginMessageKeys = <String,String>{"JMComic":"name","最新漫画":"latest","设置":"settings","漫画":"works","按标题、作者或标签搜索":"search","登录 JMComic":"signIn","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请先登录或重新授权":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","目录超出单次读取范围，未返回不完整的章节":"limit","无法确认这页漫画的排版，请在原站查看":"layout","最新":"sortLatest","最多观看":"sortViews","最多图片":"sortPictures","最多收藏":"sortFavorites"};
+final _pluginMessageTemplates = <String,String>{"name":"JMComic","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 JMComic","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请先登录或重新授权","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","limit":"目录超出单次读取范围，未返回不完整的章节","layout":"无法确认这页漫画的排版，请在原站查看","sortLatest":"最新","sortViews":"最多观看","sortPictures":"最多图片","sortFavorites":"最多收藏"};
 // Tables are generated from this plugin's authored catalog, never a shared lexicon.
 String? pluginTextKey(String value) => _pluginMessageKeys[value];
 
@@ -26,7 +26,7 @@ Map fail(String key, String code) => <String, dynamic>{
 };
 bool failed(Map result) => result['_error'] != null;
 
-Map comicDescription(Map auth) => <String, dynamic>{
+Map comicDescription(Map auth, {List? browseSpecs, Map? presentation}) => <String, dynamic>{
   'operations': [
     'browse',
     'search',
@@ -44,6 +44,9 @@ Map comicDescription(Map auth) => <String, dynamic>{
       'layoutPreset': 'album_grid',
     },
   ],
+  if (browseSpecs != null && browseSpecs.isNotEmpty) 'browseSpecs': browseSpecs,
+  if (presentation != null && presentation.isNotEmpty)
+    'presentation': presentation,
   'search': <String, dynamic>{
     'defaultEntry': 'home',
     'scopeKey': 'search',
@@ -253,7 +256,7 @@ Future<dynamic> _sourcePlugin(Map request) async {
   if (op == 'search' || op == 'browse') {
     final query = op == 'search' ? str(p['query']) : '';
     if (query.length > 256) return fail('query', 'query');
-    return await listing(query, obj(p['cursor']), credentials);
+    return await listing(query, obj(p['cursor']), credentials, p);
   }
   if (op == 'getWork') return await detail(str(p['id']), credentials);
   if (op == 'resolveMedia') {
@@ -263,7 +266,11 @@ Future<dynamic> _sourcePlugin(Map request) async {
   return fail('unsupported', 'unsupported');
 }
 
-Map describeComic() => comicDescription(authSpec());
+Map describeComic() => comicDescription(
+  authSpec(),
+  browseSpecs: comicBrowseSpecs(),
+  presentation: comicPresentation(),
+);
 Map authSpec() => <String, dynamic>{
   'kind': 'webview',
   'credentialKeys': ['userId', 'accountName', 'authToken', 'clientId'],
@@ -429,9 +436,47 @@ Future<Map> accountInfo(Map credentials) async {
   return <String, dynamic>{'id': id, 'name': Uri.decodeComponent(id)};
 }
 
-Future<Map> listing(String query, Map cursor, Map credentials) async {
+List comicBrowseSpecs() {
+  final sorts = [
+    <String, dynamic>{'value': 'mr', 'label': pluginTextFallback('sortLatest'), 'labelKey': 'sortLatest'},
+    <String, dynamic>{'value': 'mv', 'label': pluginTextFallback('sortViews'), 'labelKey': 'sortViews'},
+    <String, dynamic>{'value': 'mp', 'label': pluginTextFallback('sortPictures'), 'labelKey': 'sortPictures'},
+    <String, dynamic>{'value': 'tf', 'label': pluginTextFallback('sortFavorites'), 'labelKey': 'sortFavorites'},
+  ];
+  return [
+    <String, dynamic>{'entry': 'home', 'sorts': sorts},
+    <String, dynamic>{'operation': 'search', 'sorts': sorts},
+  ];
+}
+
+Map comicPresentation() => <String, dynamic>{
+  'presets': ['album_grid', 'grid'],
+  'chrome': <String, dynamic>{'headerStyle': 'compact'},
+  'work.card': <String, dynamic>{
+    'blocks': [
+      <String, dynamic>{
+        'id': 'pages',
+        'type': 'statistics',
+        'dataKey': 'pageCount',
+        'label': pluginTextFallback('chapter'),
+        'labelKey': 'chapter',
+      },
+    ],
+  },
+};
+
+Future<Map> listing(
+  String query,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
   final page = cursor.isEmpty ? 1 : number(cursor['page']);
   if (page < 1 || page > 10000) return fail('query', 'query');
+  final rawSort = str(params['sort']);
+  final order = const ['mr', 'mv', 'mp', 'tf'].contains(rawSort)
+      ? rawSort
+      : 'mr';
   final res = await web(
     query.isEmpty ? '/albums' : '/search/photos',
     credentials,
@@ -439,7 +484,7 @@ Future<Map> listing(String query, Map cursor, Map credentials) async {
       'page': page,
       if (query.isNotEmpty) 'search_query': query,
       if (query.isNotEmpty) 'main_tag': 0,
-      'o': 'mr',
+      'o': order,
     },
   );
   if (failed(res)) return res;
@@ -596,6 +641,9 @@ Future<Map> photo(String id, Map credentials) async {
     }
   }
   if (tiled) {
+    final chapterId = number(key);
+    final batchPages = <Map>[];
+    final batchTexts = <String>[];
     for (final page in pages) {
       final path = Uri.parse(page['thumbnailResource']['locator']).pathSegments;
       if (path.length < 2 || path[path.length - 2] != key)
@@ -604,12 +652,57 @@ Future<Map> photo(String id, Map credentials) async {
       if (file.toLowerCase().endsWith('.gif')) continue;
       final name = match(file, r'^([a-zA-Z0-9_-]+)\.[a-zA-Z0-9]+$');
       if (name.isEmpty) return fail('layout', 'content');
-      final count = await pageBands(key, name);
-      if (count < 2 || count > 20) return fail('layout', 'content');
-      page['extensions'] = <String, dynamic>{'verticalBands': count};
+      if (chapterId < 268850) {
+        page['extensions'] = <String, dynamic>{'verticalBands': 10};
+      } else {
+        batchPages.add(page);
+        batchTexts.add('$key$name');
+      }
+    }
+    if (batchTexts.isNotEmpty) {
+      final batch = obj(
+        await hostCall('crypto', <String, dynamic>{'kind': 'md5Batch', 'texts': batchTexts}),
+      );
+      final digests = batch['values'];
+      final divisor = chapterId >= 421926 ? 8 : 10;
+      if (digests is List && digests.length == batchTexts.length) {
+        for (var i = 0; i < batchPages.length; i++) {
+          final text = str(digests[i]);
+          if (text.length != 32) return fail('layout', 'content');
+          final count = 2 * (1 + text.codeUnitAt(31) % divisor);
+          if (count < 2 || count > 20) return fail('layout', 'content');
+          batchPages[i]['extensions'] = <String, dynamic>{'verticalBands': count};
+        }
+      } else {
+        final fallbackError = await _applyBandsFallback(
+          batchPages,
+          batchTexts,
+          divisor,
+          0,
+        );
+        if (fallbackError != null) return fallbackError;
+      }
     }
   }
   return await preparedChapter(id, str(first(data, 'title')['text']), pages);
+}
+
+Future<Map?> _applyBandsFallback(
+  List<Map> pages,
+  List<String> texts,
+  int divisor,
+  int index,
+) async {
+  if (index >= pages.length) return null;
+  final digest = obj(
+    await hostCall('crypto', <String, dynamic>{'kind': 'md5', 'text': texts[index]}),
+  );
+  final text = str(digest['value']);
+  if (text.length != 32) return fail('layout', 'content');
+  final count = 2 * (1 + text.codeUnitAt(31) % divisor);
+  if (count < 2 || count > 20) return fail('layout', 'content');
+  pages[index]['extensions'] = <String, dynamic>{'verticalBands': count};
+  return await _applyBandsFallback(pages, texts, divisor, index + 1);
 }
 
 // Match the published reader's page geometry. The page name includes its
