@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "format": "annotated",
+  "parts": [
+    "implementation.dart",
+    "entry.dart"
+  ]
+}

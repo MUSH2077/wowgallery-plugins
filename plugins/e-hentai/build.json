@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "format": "content",
+  "parts": [
+    "@comic",
+    "@comicWeb",
+    "implementation.dart"
+  ]
+}

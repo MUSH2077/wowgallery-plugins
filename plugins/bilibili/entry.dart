@@ -610,6 +610,13 @@ Map biliDescription() => {
     },
     {
       'operation': 'search',
+      'sorts': [
+        {'value': 'totalrank', 'label': '综合排序', 'labelKey': 'orderTotalRank', 'when': {'resultType': 'works', 'mediaType': 'video'}},
+        {'value': 'click', 'label': '最多播放', 'labelKey': 'orderClick', 'when': {'resultType': 'works', 'mediaType': 'video'}},
+        {'value': 'pubdate', 'label': '最新发布', 'labelKey': 'orderPubdate', 'when': {'resultType': 'works', 'mediaType': 'video'}},
+        {'value': 'dm', 'label': '最多弹幕', 'labelKey': 'orderDanmaku', 'when': {'resultType': 'works', 'mediaType': 'video'}},
+        {'value': 'stow', 'label': '最多收藏', 'labelKey': 'orderStow', 'when': {'resultType': 'works', 'mediaType': 'video'}},
+      ],
       'filters': [
         {
           'key': 'mediaType', 'label': '内容类型', 'labelKey': 'searchMediaType',
@@ -618,18 +625,6 @@ Map biliDescription() => {
             {'value': 'video', 'label': '视频', 'labelKey': 'searchVideo'},
             {'value': 'media_bangumi', 'label': '番剧', 'labelKey': 'searchBangumi'},
             {'value': 'media_ft', 'label': '影视', 'labelKey': 'searchFilm'},
-          ],
-        },
-        {
-          'key': 'searchOrder', 'label': '排序方式', 'labelKey': 'searchOrder',
-          'type': 'select', 'default': 'totalrank',
-          'when': {'resultType': 'works', 'mediaType': 'video'},
-          'options': [
-            {'value': 'totalrank', 'label': '综合排序', 'labelKey': 'orderTotalRank'},
-            {'value': 'click', 'label': '最多播放', 'labelKey': 'orderClick'},
-            {'value': 'pubdate', 'label': '最新发布', 'labelKey': 'orderPubdate'},
-            {'value': 'dm', 'label': '最多弹幕', 'labelKey': 'orderDanmaku'},
-            {'value': 'stow', 'label': '最多收藏', 'labelKey': 'orderStow'},
           ],
         },
         {

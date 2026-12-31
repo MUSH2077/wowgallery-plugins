@@ -22,3 +22,8 @@
 - **Inline Quick Filters**: In `SourceBrowser`, compact 2–4 option remote `select` filters are automatically promoted into the inline pill rail below the top bar (set `placement: "sheet"` to keep a filter inside the secondary sheet).
 - **Settings Grouping**: `SourceSettings` filters fields/entries inline from the top bar and groups declared settings cleanly into `account`, `search`, `connection`, `content`/`download`/`plugin`, and `display`/`reader`/`sharing`/`video`.
 - **Image Search**: Embedded image-search plugins only (`category: "image_search"` with structured results); never emit external web-link redirects.
+- **Hero & Shared-Element Continuity**:
+  - `media_card`: Emit a stable, unique `itemId` within the surface and explicit `cover.aspectRatio` so `open_detail` / `navigate_surface` transitions avoid duplicate-tag collisions and aspect-ratio jumps.
+  - `hero_header`: Bind a stable entity target for `navigate_surface` continuity (e.g., creator/collection pages).
+  - `search_header`: Aligns semantically with the host `WowSearchHero` capsule morph; do not draw a competing top-bar search box or custom animation chrome.
+  - Strictly 2D only and compliant with `MediaQuery.disableAnimationsOf(context)` (reduced motion).

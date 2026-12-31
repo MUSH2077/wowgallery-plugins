@@ -16,6 +16,7 @@ Rules: Standard ECMAScript only (NO window, document, fetch, XMLHttpRequest, Buf
   - Settings groups are cleanly separated into `account`, `search`, `connection`, `content`/`download`/`plugin`, and `display`/`reader`/`sharing`/`video`.
   - Compact 2–4 option remote `select` filters are auto-promoted into the `SourceBrowser` inline quick-filter pill rail (use `placement: "sheet"` to opt out).
   - Source switching uses the global edge-docking Floating Source Orb; image search uses embedded engines only.
+  - **Hero & Shared-Element Continuity**: Always emit stable, list-unique `itemId` / `creator.id` and accurate `cover.aspectRatio` (or media dimensions) so host Hero (`WowSearchHero`, creator avatar Hero) and shared-element transitions (`GalleryDetailTransition`, `GalleryViewerLink`, Surface `navigate_surface` / `open_detail`) stay smooth without duplicate-tag collisions or aspect-ratio jumps. Prefer Layer 1 host templates to inherit host Hero transitions automatically; in Layer 2 surfaces, use `search_header`, `media_card`, and `hero_header` cleanly without duplicating native chrome or adding custom animations.
 
 ---
 

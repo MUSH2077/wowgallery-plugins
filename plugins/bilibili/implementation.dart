@@ -641,12 +641,14 @@ Future<Map> biliCreatorInfo(String input, Map session) async {
         'operation': 'creatorFollowing',
         'label': pluginTextFallback('creatorFollowing'),
         'labelKey': 'creatorFollowing',
+        'placement': 'profile',
       },
       {
         'id': 'fans',
         'operation': 'creatorFans',
         'label': pluginTextFallback('creatorFans'),
         'labelKey': 'creatorFans',
+        'placement': 'profile',
       },
       {
         'id': 'videos', 'operation': 'creatorVideos',

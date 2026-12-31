@@ -37,7 +37,7 @@ Future<dynamic> sourcePlugin(Map request) async {
   if (key is! String ||
       key.isEmpty ||
       key.length > 512 ||
-      RegExp(r'[\r\n]').hasMatch(key))
+      RegExp(r'[\s\x00-\x1f\x7f-\x9f]').hasMatch(key))
     return searchError('auth');
   final config = request['config'];
   final category = config is Map

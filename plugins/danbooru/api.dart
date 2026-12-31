@@ -521,7 +521,7 @@ String dbCommentaryText(dynamic value) => value is! String ? '' : value.trim()
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     .replaceAll('\r\n', '\n').replaceAll('\n', '<br>');
 
-Future<void> dbValidateQuery(String query, Map? profile) async {
+Future<void> dbValidateQuery(String query, bool signedIn) async {
   // Complex native grammar remains authoritative on the server; never flatten it.
   if(RegExp(r'["()]|\b(and|or|not)\b',caseSensitive:false).hasMatch(query)) return;
   final free = [
@@ -548,17 +548,13 @@ Future<void> dbValidateQuery(String query, Map? profile) async {
     final name = token.replaceFirst(RegExp(r'^[-~]'), '').split(':').first;
     if (!token.contains(':') || !free.contains(name)) counted++;
   }
-  final level = profile?['level'];
-  final limit = profile == null
-      ? 2
-      : profile['tag_query_limit'] ??
-            (level is num
-                ? (level >= 31
-                      ? 0
-                      : level >= 30
-                      ? 6
-                      : 2)
-                : null);
+  // Anonymous and signed-in limits both allow at least two counted tags.
+  // A profile lookup would occupy a second rate-limited slot on every page.
+  if (counted <= 2) return;
+  final profile = signedIn ? await dbProfile() : null;
+  // Prefer the explicit cap. Account-level rules can change independently
+  // of the plugin, so leave an omitted cap to the posts endpoint.
+  final limit = profile == null ? 2 : profile['tag_query_limit'];
   if (limit is num && limit > 0 && counted > limit)
     throw DbFailure('此账号最多查询 $limit 个计数标签；当前为 $counted 个，请减少条件', 'query');
 }
@@ -597,11 +593,13 @@ Future<Map<String, dynamic>> dbPostPage(
   Map parameters, {
   String path = '/posts.json',
   Map extra = const {},
+  bool requireAuth = false,
   bool hideBanned = false,
 }) async {
   final rows = dbRows(
     await dbHttp(
       path,
+      auth: requireAuth,
       query: {
         if (query.isNotEmpty) 'tags': query,
         'limit': 30,
@@ -776,13 +774,12 @@ Future<dynamic> dbReadExtra(Map request) async {
       return result;
     }
     final credentials = await hostCall('credentials', {});
-    final profile = '${credentials['apiKey'] ?? ''}'.isEmpty
-        ? null
-        : await dbProfile();
-    await dbValidateQuery(query, profile);
+    final signedIn = '${credentials['apiKey'] ?? ''}'.isNotEmpty;
+    await dbValidateQuery(query, signedIn);
     return await dbPostPage(
       query,
       parameters,
+      requireAuth: signedIn,
       hideBanned: config['hideBannedPosts'] == true,
     );
   }

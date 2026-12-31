@@ -101,9 +101,9 @@ Maintainers review SDK, permissions, signing and CI changes separately. Use the 
 
 ## 日常开发 / Routine development
 
-从 `main` 开短分支。先验证本地候选。若要求本地人工验收，交付可操作的完整应用并等待确认。获得远端操作授权后再推送、提 PR、处理讨论、通过检查并 squash 合并。复核合入提交和主线 CI 后收尾。按源码协议递增受影响的插件版本。源码版本变化不触发签名、上传或订阅索引换代。只有项目所有者明确要求本次发行时，才进入[发行流程](RELEASE.md)。合并、构建、验收、紧急程度和历史授权都不能代替这次要求。
+从 `main` 开短分支。先验证本地候选。若要求本地人工验收，交付可操作的完整应用并等待确认。获得远端操作授权后再推送、提 PR、处理讨论、通过检查并 squash 合并。复核合入提交和主线 CI 后收尾。按源码协议递增受影响的插件版本。源码版本变化不触发签名、上传或订阅索引换代。每次插件目录、SDK 或运行时的重大更新须按需同步复核并更新 `README.md`、`README.en.md` 与 `docs/assets/` 可视化资源。只有项目所有者明确要求本次发行时，才进入[发行流程](RELEASE.md)。合并、构建、验收、紧急程度和历史授权都不能代替这次要求。
 
-Verify locally first. When owner acceptance is requested, deliver the working application and wait for confirmation. Once authorized, push the short branch, review the PR, squash after checks pass and verify the resulting main commit and CI. Stop there by default. Bump affected plugin versions as required by the source contract. Signing, uploading packages and advancing the catalog remain separate operations. Only an explicit request from the project owner for this delivery starts the release process.
+Verify locally first. When owner acceptance is requested, deliver the working application and wait for confirmation. Once authorized, push the short branch, review the PR, squash after checks pass and verify the resulting main commit and CI. Stop there by default. Bump affected plugin versions as required by the source contract. Signing, uploading packages and advancing the catalog remain separate operations. For major plugin catalog, SDK, or runtime updates, review and update `README.md`, `README.en.md`, and `docs/assets/` visuals as needed. Only an explicit request from the project owner for this delivery starts the release process.
 
 ## Review policy
 

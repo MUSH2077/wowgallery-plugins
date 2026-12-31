@@ -2,6 +2,7 @@
 
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md). Use a short branch from `main`, preserving reviewed local prerequisites. Respect the requested stopping point. When local acceptance is required, verify and deliver the full app for owner review, then wait for explicit confirmation before any project remote action. After authorization, open a focused PR, resolve threads, squash after checks and verify the merge and main CI. Development, device replacement and publication are separate decisions.
 - Update individual plugin versions when required by the source contract. Source versions do not grant distribution approval. Never advance the signed index, publish packages or push to the catalog repository as part of ordinary development.
+- For major/minor plugin catalog, SDK, or runtime updates, review and update `README.md`, `README.en.md`, and visual assets under `docs/assets/` as needed, verifying with `.github/check_readmes.py` and `scripts/check_leaks.py`.
 - Stop after source integration by default. Only an explicit request from the project owner for this specific delivery can start the [release process](RELEASE.md). A request to develop, test, build, push or merge grants no signing, tagging, draft, publication or catalog authority. This also applies to previews, urgent fixes and release tooling changes.
 - Follow [the delivery policy](scripts/distribution/POLICY.md) for each authorized operation. Never invent approvals, reuse a previous request or bypass a failed check. Keep credentials, private fixtures, release decisions and device evidence outside Git.
 

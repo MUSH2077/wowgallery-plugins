@@ -109,7 +109,7 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'bilibili');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.20');
+    expect(manifest.version, '1.6.22');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors', 'communityService']);
     expect(manifest.domains, isNot(contains('txl3.nexitech.cn')));
     expect(manifest.domains, isNot(contains('zz12.yirujs.com')));
@@ -339,13 +339,16 @@ void main() {
     expect((res['segments'] as List), hasLength(1));
   });
 
-  test('prepared DASH prefers direct UPOS without rewriting signed fallbacks', () async {
+  test('prepared DASH keeps 480p and routes audio away from two redirectors', () async {
     const endpoint = '/x/player/wbi/playurl';
     const videoId = 'BV1xx0000001';
     final source = sourceFile.readAsStringSync();
     final expiry = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 7200;
     final origin = 'https://upos-sz-302.bilivideo.com/upgcxcode/video?deadline=$expiry';
-    final audio = 'https://fixture.bilivideo.com/audio?deadline=$expiry';
+    final audioPath = '/upgcxcode/12/34/123/123-1-30280.m4s?deadline=$expiry'
+        '&os=bcache&upsig=0123456789abcdef0123456789abcdef&tag=a%2Bb%2F';
+    final audio = 'https://upos-sz-302.bilivideo.com$audioPath';
+    final backup = 'https://upos-sz-backup.bilivideo.com$audioPath';
     final fallback = [
       for (final flag in ['os=mcdn', 'os=%FF', 'os=other', 'os=upos&os=mcdn', 'os=', 'os'])
         'https://upos-sz-backup.bilivideo.com/upgcxcode/video?deadline=$expiry&$flag',
@@ -392,6 +395,7 @@ void main() {
               {
                 'id': 30280, 'codecs': 'mp4a.40.2', 'mimeType': 'audio/mp4',
                 'bandwidth': 192000, 'SegmentBase': offsets, 'baseUrl': audio,
+                'backupUrl': [backup],
               },
             ],
           },
@@ -413,9 +417,15 @@ void main() {
       expect(result['preparedPlayback'], isA<Map>(), reason: 'ordinary video requires a usable DASH pair');
       final prepared = result['preparedPlayback'] as Map;
       final video = prepared['video'] as Map;
+      expect(video['height'], 480);
+      final sound = prepared['audio'] as Map;
+      expect(sound['id'], 'a30280-mp4a.40.2');
+      expect(sound['resource']['locator'], 'https://upos-sz-mirrorali.bilivideo.com$audioPath');
+      expect((sound['backupResources'] as List).map((item) => item['locator']), [
+        'https://upos-sz-mirrorcos.bilivideo.com$audioPath', audio, backup,
+      ]);
       expect(video['resource']['locator'], direct);
       expect((video['backupResources'] as List).map((item) => item['locator']), [origin, ...fallback]);
-      expect(prepared['audio']['resource']['locator'], audio);
       expect(harness.requests.where((r) => Uri.parse(r['url']).path == endpoint), hasLength(1));
     }
   });
@@ -456,5 +466,100 @@ void main() {
       });
       expect((await browse('invalid'))['_error'], isNotNull);
     }
+  });
+
+  test('creator relation pages use profile placement and triple action is hidden', () async {
+    final source = sourceFile.readAsStringSync();
+    final harness = _BiliOfflineHarness();
+    harness.replies['/x/web-interface/card'] = {
+      'code': 0,
+      'data': {
+        'card': {
+          'mid': '99',
+          'name': 'SampleCreator',
+          'face': 'https://i0.hdslb.com/bfs/face/a.jpg',
+        },
+      },
+    };
+    final creator = Map<String, dynamic>.from(
+      await const PluginRuntime().execute(
+        source: source,
+        request: {'operation': 'creator', 'parameters': {'id': '99'}},
+        host: harness.host,
+      ) as Map,
+    );
+    final pages = (creator['pages'] as List).cast<Map>();
+    final following = pages.singleWhere((p) => p['operation'] == 'creatorFollowing');
+    final fans = pages.singleWhere((p) => p['operation'] == 'creatorFans');
+    expect(following['placement'], 'profile');
+    expect(fans['placement'], 'profile');
+
+    final desc = Map<String, dynamic>.from(
+      await const PluginRuntime().execute(
+        source: source,
+        request: {'operation': 'describe', 'parameters': {}},
+        host: harness.host,
+      ) as Map,
+    );
+    final actions = (desc['actions'] as List).cast<Map>();
+    final triple = actions.singleWhere((a) => a['id'] == 'videoTriple');
+    expect(triple['hidden'], isTrue);
+  });
+
+  test('search promotes order into top-level sorts and preserves searchOrder fallback', () async {
+    final source = sourceFile.readAsStringSync();
+    final desc = Map<String, dynamic>.from(
+      await const PluginRuntime().execute(
+        source: source,
+        request: {'operation': 'describe', 'parameters': {}},
+        host: _BiliOfflineHarness().host,
+      ) as Map,
+    );
+    final specs = (desc['browseSpecs'] as List).cast<Map>();
+    final search = specs.singleWhere((s) => s['operation'] == 'search');
+    final sorts = (search['sorts'] as List).cast<Map>();
+    expect(sorts.map((s) => s['value']), [
+      'totalrank',
+      'click',
+      'pubdate',
+      'dm',
+      'stow',
+    ]);
+    final filters = (search['filters'] as List).cast<Map>();
+    expect(filters.any((f) => f['key'] == 'searchOrder'), isFalse);
+
+    final harness = _BiliOfflineHarness()..login();
+    harness.replies['/x/web-interface/wbi/search/type'] = {
+      'code': 0,
+      'data': {'result': [], 'numPages': 0, 'page': 1},
+    };
+    Future<Object?> runSearch(Map<String, dynamic> params) =>
+        const PluginRuntime().execute(
+          source: source,
+          request: {'operation': 'search', 'parameters': params},
+          host: harness.host,
+        );
+
+    final r1 = await runSearch({
+      'query': 'test',
+      'resultType': 'works',
+      'sort': 'click',
+    });
+    final r2 = await runSearch({
+      'query': 'test',
+      'resultType': 'works',
+      'filters': {'searchOrder': 'pubdate'},
+    });
+    final searchReqs = harness.requests
+        .where((r) => Uri.parse('${r['url']}').path == '/x/web-interface/wbi/search/type')
+        .toList();
+    expect(searchReqs, hasLength(2), reason: 'r1=$r1 r2=$r2 reqs=${harness.requests}');
+    String orderOf(Map<String, dynamic> req) {
+      final q = req['query'];
+      if (q is Map && q['order'] != null) return '${q['order']}';
+      return Uri.parse('${req['url']}').queryParameters['order'] ?? '';
+    }
+    expect(orderOf(searchReqs[0]), 'click');
+    expect(orderOf(searchReqs[1]), 'pubdate');
   });
 }

@@ -1,0 +1,30 @@
+{
+  "id": "pikapika",
+  "name": "PikaPika",
+  "version": "0.1.7",
+  "runtime": "js-0.1",
+  "apiVersion": "0.1",
+  "entry": "index.js",
+  "mediaType": "manga",
+  "languages": ["zh-Hans", "en"],
+  "publisher": "wowgallery.sites",
+  "permissions": {
+    "network": {
+      "origins": [
+        "https://manhuabika.com",
+        "https://picaapi.picacomic.com",
+        "https://*.picacomic.com",
+        "https://*.picacomic.net"
+      ]
+    },
+    "capabilities": ["network", "auth", "secrets"]
+  },
+  "capabilities": {
+    "data": ["search", "browse", "detail", "read", "resolve"]
+  },
+  "branding": {
+    "color": "#EC477D",
+    "light": { "foreground": "#AC134F", "background": "#FFE2EE" },
+    "dark": { "foreground": "#FF96BD", "background": "#4DA0154E" }
+  }
+}
