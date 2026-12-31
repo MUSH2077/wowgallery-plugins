@@ -10,7 +10,11 @@ export default function createPlugin(host) {
       { value: 'vd', label: '最多观看', labelKey: 'sortViews' },
     ];
     return {
-      operations: ['browse', 'search', 'getWork', 'resolveMedia', 'beginAuth', 'completeAuth', 'accountInfo'],
+      operations: ['browse', 'search', 'getWork', 'resolveMedia', 'beginAuth', 'completeAuth', 'accountInfo', 'comments', 'commentReplies'],
+      commentFeed: { readOnly: true, threads: true, repliesOperation: 'commentReplies' },
+      actions: [
+        { id: 'comments', page: true, placement: 'body', readOnly: true, label: '评论', labelKey: 'comments' },
+      ],
       entries: [{ id: 'home', labelKey: 'latest', label: '最新漫画', layoutPreset: 'album_grid' }],
       browseSpecs: [
         { entry: 'home', sorts },
@@ -91,10 +95,52 @@ export default function createPlugin(host) {
     return { id: String(id), type: 'manga', extensions: { chapters } };
   }
 
+  function mapComment(row = {}) {
+    const user = row._user || row.user || {};
+    const likes = Number(row.likesCount || 0);
+    const replies = Number(row.commentsCount || 0);
+    return {
+      id: String(row._id || ''),
+      text: String(row.content || ''),
+      ...(row.created_at ? { postedAt: String(row.created_at) } : {}),
+      author: { id: String(user._id || ''), name: String(user.name || '') },
+      ...(likes > 0 || replies > 0
+        ? { stats: { ...(likes > 0 ? { likes } : {}), ...(replies > 0 ? { replies } : {}) } }
+        : {}),
+    };
+  }
+
+  async function comments({ id = '', cursor = {} } = {}) {
+    const creds = await host.credentials();
+    const key = String(id).replace(/^web:/, '').split(':')[0];
+    const page = Number((cursor && cursor.page) || 1);
+    const data = await requestApi(`comics/${key}/comments?page=${page}`, creds);
+    const block = data.comments || { docs: [], pages: 1 };
+    const list = (block.docs || []).map(mapComment).filter((c) => c.id);
+    return {
+      comments: list,
+      ...(list.length > 0 && Number(block.pages) > page ? { cursor: { page: page + 1 } } : {}),
+    };
+  }
+
+  async function commentReplies({ id = '', cursor = {} } = {}) {
+    const creds = await host.credentials();
+    const page = Number((cursor && cursor.page) || 1);
+    const data = await requestApi(`comments/${id}/childrens?page=${page}`, creds);
+    const block = data.comments || { docs: [], pages: 1 };
+    const list = (block.docs || []).map(mapComment).filter((c) => c.id);
+    return {
+      comments: list,
+      ...(list.length > 0 && Number(block.pages) > page ? { cursor: { page: page + 1 } } : {}),
+    };
+  }
+
   return {
     describe,
     browse: listing,
     search: listing,
     getWork,
+    comments,
+    commentReplies,
   };
 }

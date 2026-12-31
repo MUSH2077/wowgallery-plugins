@@ -1,4 +1,6 @@
-# E-Hentai 0.1.4 · 普通站漫画来源
+# E-Hentai 0.1.5 · 普通站漫画来源
+
+0.1.5 新增只读评论子页声明（`operations: ['comments']`、`commentFeed: {readOnly: true}`、`actions` 评论入口）并解析普通站画廊页 `#cdiv .c1` 评论及统计计数，同步更新 `plugins-js/e-hentai` `0.1.5`。未改变权限、域名或登录方式。
 
 0.1.4 接入首个真实站点只读声明式 `Surface` 二级页（`eh_guide` 分类导览，零账号写入副作用），并同步提供 `plugins-js/e-hentai` `js-0.1` 试点包。
 

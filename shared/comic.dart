@@ -17,6 +17,8 @@ Map comicDescription(
   Map? presentation,
   List extraOperations = const [],
   List extraEntries = const [],
+  Map? commentFeed,
+  List extraActions = const [],
 }) => {
   'operations': [
     'browse',
@@ -40,6 +42,8 @@ Map comicDescription(
   if (browseSpecs != null && browseSpecs.isNotEmpty) 'browseSpecs': browseSpecs,
   if (presentation != null && presentation.isNotEmpty)
     'presentation': presentation,
+  if (commentFeed != null && commentFeed.isNotEmpty) 'commentFeed': commentFeed,
+  if (extraActions.isNotEmpty) 'actions': extraActions,
   'search': {
     'defaultEntry': 'home',
     'scopeKey': 'search',
@@ -150,6 +154,7 @@ Map book(
   String url = '',
   List tags = const [],
   int count = 0,
+  int replies = 0,
   List? chapters,
 }) => {
   'id': id,
@@ -161,6 +166,7 @@ Map book(
   if (author.isNotEmpty) 'creator': {'name': author, 'displayName': author},
   if (description.isNotEmpty) 'description': description,
   if (count > 0) 'pageCount': count,
+  if (replies > 0) 'stats': {'replies': replies},
   'tags': [
     for (final tag in tags)
       if (str(tag).isNotEmpty) {'name': str(tag)},
@@ -254,6 +260,22 @@ Future<dynamic> sourcePlugin(Map request) async {
     return await listing(query, obj(p['cursor']), credentials, p);
   }
   if (op == 'getWork') return await detail(str(p['id']), credentials);
+  if (op == 'comments') {
+    return await comicComments(
+      str(p['id']),
+      obj(p['cursor']),
+      credentials,
+      p,
+    );
+  }
+  if (op == 'commentReplies') {
+    return await comicCommentReplies(
+      str(p['id']),
+      obj(p['cursor']),
+      credentials,
+      p,
+    );
+  }
   if (op == 'resolveMedia') {
     if (p['purpose'] == 'download') return fail('unsupported', 'permission');
     return await resolvePage(str(p['workId']), str(p['id']), credentials);

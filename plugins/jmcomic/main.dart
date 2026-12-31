@@ -1,7 +1,7 @@
-// Generated UI catalog: bfd64e6c3ba6bef903f9a9ee451b9cfb05d4dadf2a40a64aa4a6e49010c254ff
+// Generated UI catalog: 94c664ebf3a4b92f7b38c72ec6712dd8cafe8d3dd5c0fb183fc4ffd6e185c7a3
 import 'dart:convert';
-final _pluginMessageKeys = <String,String>{"JMComic":"name","最新漫画":"latest","设置":"settings","漫画":"works","按标题、作者或标签搜索":"search","登录 JMComic":"signIn","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请先登录或重新授权":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","目录超出单次读取范围，未返回不完整的章节":"limit","无法确认这页漫画的排版，请在原站查看":"layout","最新":"sortLatest","最多观看":"sortViews","最多图片":"sortPictures","最多收藏":"sortFavorites"};
-final _pluginMessageTemplates = <String,String>{"name":"JMComic","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 JMComic","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请先登录或重新授权","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","limit":"目录超出单次读取范围，未返回不完整的章节","layout":"无法确认这页漫画的排版，请在原站查看","sortLatest":"最新","sortViews":"最多观看","sortPictures":"最多图片","sortFavorites":"最多收藏"};
+final _pluginMessageKeys = <String,String>{"JMComic":"name","最新漫画":"latest","设置":"settings","漫画":"works","按标题、作者或标签搜索":"search","登录 JMComic":"signIn","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请先登录或重新授权":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","目录超出单次读取范围，未返回不完整的章节":"limit","无法确认这页漫画的排版，请在原站查看":"layout","最新":"sortLatest","最多观看":"sortViews","最多图片":"sortPictures","最多收藏":"sortFavorites","评论":"comments"};
+final _pluginMessageTemplates = <String,String>{"name":"JMComic","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 JMComic","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请先登录或重新授权","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","limit":"目录超出单次读取范围，未返回不完整的章节","layout":"无法确认这页漫画的排版，请在原站查看","sortLatest":"最新","sortViews":"最多观看","sortPictures":"最多图片","sortFavorites":"最多收藏","comments":"评论"};
 // Tables are generated from this plugin's authored catalog, never a shared lexicon.
 String? pluginTextKey(String value) => _pluginMessageKeys[value];
 
@@ -32,6 +32,8 @@ Map comicDescription(
   Map? presentation,
   List extraOperations = const [],
   List extraEntries = const [],
+  Map? commentFeed,
+  List extraActions = const [],
 }) => <String, dynamic>{
   'operations': [
     'browse',
@@ -55,6 +57,8 @@ Map comicDescription(
   if (browseSpecs != null && browseSpecs.isNotEmpty) 'browseSpecs': browseSpecs,
   if (presentation != null && presentation.isNotEmpty)
     'presentation': presentation,
+  if (commentFeed != null && commentFeed.isNotEmpty) 'commentFeed': commentFeed,
+  if (extraActions.isNotEmpty) 'actions': extraActions,
   'search': <String, dynamic>{
     'defaultEntry': 'home',
     'scopeKey': 'search',
@@ -165,6 +169,7 @@ Map book(
   String url = '',
   List tags = const [],
   int count = 0,
+  int replies = 0,
   List? chapters,
 }) => <String, dynamic>{
   'id': id,
@@ -176,6 +181,7 @@ Map book(
   if (author.isNotEmpty) 'creator': <String, dynamic>{'name': author, 'displayName': author},
   if (description.isNotEmpty) 'description': description,
   if (count > 0) 'pageCount': count,
+  if (replies > 0) 'stats': <String, dynamic>{'replies': replies},
   'tags': [
     for (final tag in tags)
       if (str(tag).isNotEmpty) <String, dynamic>{'name': str(tag)},
@@ -269,6 +275,22 @@ Future<dynamic> _sourcePlugin(Map request) async {
     return await listing(query, obj(p['cursor']), credentials, p);
   }
   if (op == 'getWork') return await detail(str(p['id']), credentials);
+  if (op == 'comments') {
+    return await comicComments(
+      str(p['id']),
+      obj(p['cursor']),
+      credentials,
+      p,
+    );
+  }
+  if (op == 'commentReplies') {
+    return await comicCommentReplies(
+      str(p['id']),
+      obj(p['cursor']),
+      credentials,
+      p,
+    );
+  }
   if (op == 'resolveMedia') {
     if (p['purpose'] == 'download') return fail('unsupported', 'permission');
     return await resolvePage(str(p['workId']), str(p['id']), credentials);
@@ -282,6 +304,8 @@ Map describeComic() => comicDescription(
   presentation: comicPresentation(),
   extraOperations: comicExtraOperations(),
   extraEntries: comicExtraEntries(),
+  commentFeed: comicCommentFeed(),
+  extraActions: comicExtraActions(),
 );
 Map authSpec() => <String, dynamic>{
   'kind': 'webview',
@@ -448,8 +472,19 @@ Future<Map> accountInfo(Map credentials) async {
   return <String, dynamic>{'id': id, 'name': Uri.decodeComponent(id)};
 }
 
-List comicExtraOperations() => const [];
+List comicExtraOperations() => const ['comments'];
 List comicExtraEntries() => const [];
+Map comicCommentFeed() => const <String, dynamic>{'readOnly': true};
+List comicExtraActions() => [
+  <String, dynamic>{
+    'id': 'comments',
+    'page': true,
+    'placement': 'body',
+    'readOnly': true,
+    'label': pluginTextFallback('comments'),
+    'labelKey': 'comments',
+  },
+];
 Future<Map> renderComicSurface(Map p) async => fail('unsupported', 'unsupported');
 Future<Map> handleComicSurfaceAction(Map p) async => fail('unsupported', 'unsupported');
 
@@ -741,6 +776,52 @@ Future<Map> resolvePage(String id, String asset, Map credentials) async {
     return fail('query', 'query');
   return await preparedPage(id, asset, credentials, imageHosts, '$site/');
 }
+
+Future<Map> comicComments(
+  String id,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
+  final key = id.split(':').first;
+  if (!positive(key)) return fail('query', 'query');
+  final res = await web('/album/$key', credentials);
+  if (failed(res)) return res;
+  final data = await parse(res, [
+    group('comments', '.timeline-content, .comment-item, [id^="comment_"]', [
+      field('id', '', 'id'),
+      field('author', '.timeline-username, .comment-author, .username'),
+      field('postedAt', '.timeline-date, .comment-date, .date'),
+      field('text', '.timeline-content-text, .comment-content, .comment-body, p'),
+    ]),
+  ]);
+  final comments = <Map>[];
+  var index = 0;
+  for (final row in rows(data['comments'])) {
+    index += 1;
+    final text = str(row['text']);
+    if (text.isEmpty) continue;
+    final rawId = str(row['id']);
+    final authorName = str(row['author']).isNotEmpty
+        ? str(row['author'])
+        : 'Anonymous';
+    final postedAt = str(row['postedAt']);
+    comments.add(<String, dynamic>{
+      'id': rawId.isNotEmpty ? rawId : 'jm-$index',
+      'text': text,
+      if (postedAt.isNotEmpty) 'postedAt': postedAt,
+      'author': <String, dynamic>{'id': authorName, 'name': authorName},
+    });
+  }
+  return <String, dynamic>{'comments': comments};
+}
+
+Future<Map> comicCommentReplies(
+  String id,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async => fail('unsupported', 'unsupported');
 
 // Presentation only. Leaf keys, values, conditions and query execution stay
 // with the source. Sources without filter declarations gain no new conditions.

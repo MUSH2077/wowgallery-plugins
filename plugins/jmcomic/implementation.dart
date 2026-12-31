@@ -69,8 +69,19 @@ Future<Map> accountInfo(Map credentials) async {
   return {'id': id, 'name': Uri.decodeComponent(id)};
 }
 
-List comicExtraOperations() => const [];
+List comicExtraOperations() => const ['comments'];
 List comicExtraEntries() => const [];
+Map comicCommentFeed() => const {'readOnly': true};
+List comicExtraActions() => [
+  {
+    'id': 'comments',
+    'page': true,
+    'placement': 'body',
+    'readOnly': true,
+    'label': pluginTextFallback('comments'),
+    'labelKey': 'comments',
+  },
+];
 Future<Map> renderComicSurface(Map p) async => fail('unsupported', 'unsupported');
 Future<Map> handleComicSurfaceAction(Map p) async => fail('unsupported', 'unsupported');
 
@@ -362,3 +373,49 @@ Future<Map> resolvePage(String id, String asset, Map credentials) async {
     return fail('query', 'query');
   return await preparedPage(id, asset, credentials, imageHosts, '$site/');
 }
+
+Future<Map> comicComments(
+  String id,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
+  final key = id.split(':').first;
+  if (!positive(key)) return fail('query', 'query');
+  final res = await web('/album/$key', credentials);
+  if (failed(res)) return res;
+  final data = await parse(res, [
+    group('comments', '.timeline-content, .comment-item, [id^="comment_"]', [
+      field('id', '', 'id'),
+      field('author', '.timeline-username, .comment-author, .username'),
+      field('postedAt', '.timeline-date, .comment-date, .date'),
+      field('text', '.timeline-content-text, .comment-content, .comment-body, p'),
+    ]),
+  ]);
+  final comments = <Map>[];
+  var index = 0;
+  for (final row in rows(data['comments'])) {
+    index += 1;
+    final text = str(row['text']);
+    if (text.isEmpty) continue;
+    final rawId = str(row['id']);
+    final authorName = str(row['author']).isNotEmpty
+        ? str(row['author'])
+        : 'Anonymous';
+    final postedAt = str(row['postedAt']);
+    comments.add({
+      'id': rawId.isNotEmpty ? rawId : 'jm-$index',
+      'text': text,
+      if (postedAt.isNotEmpty) 'postedAt': postedAt,
+      'author': {'id': authorName, 'name': authorName},
+    });
+  }
+  return {'comments': comments};
+}
+
+Future<Map> comicCommentReplies(
+  String id,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async => fail('unsupported', 'unsupported');

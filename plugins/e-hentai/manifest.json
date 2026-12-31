@@ -2,7 +2,7 @@
   "id": "e-hentai",
   "name": "E-Hentai",
   "nameKey": "name",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "sdkMajor": 1,
   "sdk": {
     "min": "1.24.0",
@@ -77,7 +77,8 @@
         "guideHeroSubtitle": "普通站按时间倒序索引，支持按分类筛选与按页读取（仅限标准 HTTPS 443 节点）。",
         "guideNoticeTitle": "只读预览模式",
         "guideNoticeBody": "本页面仅展示分类过滤说明，不会执行任何账号写入操作。",
-        "guideCategories": "支持分类"
+        "guideCategories": "支持分类",
+        "comments": "评论"
       },
       "en": {
         "name": "E-Hentai",
@@ -110,7 +111,8 @@
         "guideHeroSubtitle": "The standard gallery indexes chronologically with category filtering and standard HTTPS 443 page reads.",
         "guideNoticeTitle": "Read-only preview",
         "guideNoticeBody": "This page explains category filters and performs no account writes.",
-        "guideCategories": "Supported categories"
+        "guideCategories": "Supported categories",
+        "comments": "Comments"
       }
     }
   }

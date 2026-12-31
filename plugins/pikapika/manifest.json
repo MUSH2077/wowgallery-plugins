@@ -2,7 +2,7 @@
   "id": "pikapika",
   "name": "PikaPika",
   "nameKey": "name",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "sdkMajor": 1,
   "sdk": {
     "min": "1.24.0",
@@ -73,7 +73,8 @@
         "sortNewest": "新到旧",
         "sortOldest": "旧到新",
         "sortLikes": "最多点赞",
-        "sortViews": "最多观看"
+        "sortViews": "最多观看",
+        "comments": "评论"
       },
       "en": {
         "name": "PikaPika",
@@ -104,7 +105,8 @@
         "sortNewest": "Newest",
         "sortOldest": "Oldest",
         "sortLikes": "Most liked",
-        "sortViews": "Most viewed"
+        "sortViews": "Most viewed",
+        "comments": "Comments"
       }
     }
   }

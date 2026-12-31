@@ -4,6 +4,8 @@ Map describeComic() => comicDescription(
   presentation: comicPresentation(),
   extraOperations: comicExtraOperations(),
   extraEntries: comicExtraEntries(),
+  commentFeed: comicCommentFeed(),
+  extraActions: comicExtraActions(),
 );
 Map authSpec() => {
   'kind': 'webview',

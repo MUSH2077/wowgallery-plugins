@@ -101,7 +101,11 @@ export default function createPlugin(host) {
       },
     ];
     return {
-      operations: ['browse', 'search', 'getWork', 'resolveMedia', 'beginAuth', 'completeAuth', 'accountInfo', 'renderSurface', 'onAction'],
+      operations: ['browse', 'search', 'getWork', 'resolveMedia', 'beginAuth', 'completeAuth', 'accountInfo', 'renderSurface', 'onAction', 'comments'],
+      commentFeed: { readOnly: true },
+      actions: [
+        { id: 'comments', page: true, placement: 'body', readOnly: true, label: '评论', labelKey: 'comments' },
+      ],
       entries: [
         { id: 'home', labelKey: 'latest', label: '最新漫画', layoutPreset: 'album_grid' },
         { id: 'guide', labelKey: 'guideTitle', label: '分类导览', surfaceId: 'eh_guide' },
@@ -155,10 +159,42 @@ export default function createPlugin(host) {
     };
   }
 
+  async function comments({ id = '' } = {}) {
+    const raw = String(id).replace(/:pages$/, '');
+    const m = /^([1-9]\d{0,10}):([0-9a-zA-Z]{10})$/.exec(raw);
+    if (!m) return { _error: '无效的漫画或章节引用', code: 'query' };
+    const res = await host.http.request({
+      url: `${SITE}/g/${m[1]}/${m[2]}/`,
+      method: 'GET',
+      followRedirects: false,
+    });
+    const body = String(res.body || '');
+    const list = [];
+    const chunks = body.split('<div class="c1">').slice(1);
+    for (let i = 0; i < chunks.length; i += 1) {
+      const chunk = chunks[i];
+      const anchor = /name="(c\d+)"/.exec(chunk);
+      const author = /class="c3"[\s\S]*?<a[^>]*>([^<]+)<\/a>/.exec(chunk);
+      const date = /Posted on\s+([^,<]+(?:,\s*\d{2}:\d{2})?)/.exec(chunk);
+      const textMatch = /class="c6"[^>]*>([\s\S]*?)<\/div>/.exec(chunk);
+      const text = textMatch ? textMatch[1].replace(/<[^>]+>/g, '').trim() : '';
+      if (!text) continue;
+      const authorName = author ? author[1].trim() : 'Anonymous';
+      list.push({
+        id: anchor ? anchor[1] : `eh-${i + 1}`,
+        text,
+        ...(date ? { postedAt: date[1].trim() } : {}),
+        author: { id: authorName, name: authorName },
+      });
+    }
+    return { comments: list };
+  }
+
   return {
     describe,
     browse,
     search: (params = {}) => browse(params),
+    comments,
     async renderSurface({ surfaceId, state = {} } = {}) {
       if (surfaceId !== 'eh_guide') {
         return { _error: 'Unknown surface', code: 'unsupported' };

@@ -11,6 +11,22 @@ Map describeComic() {
   ];
   final description = comicDescription(
     authSpec(),
+    extraOperations: const ['comments', 'commentReplies'],
+    commentFeed: const {
+      'readOnly': true,
+      'threads': true,
+      'repliesOperation': 'commentReplies',
+    },
+    extraActions: [
+      {
+        'id': 'comments',
+        'page': true,
+        'placement': 'body',
+        'readOnly': true,
+        'label': pluginTextFallback('comments'),
+        'labelKey': 'comments',
+      },
+    ],
     browseSpecs: [
       {'entry': 'home', 'sorts': sorts},
       {'operation': 'search', 'sorts': sorts},
@@ -267,6 +283,7 @@ Map comic(Map value, {List? chapters}) => book(
   author: str(value['author']),
   description: str(value['description']),
   count: number(value['pagesCount']),
+  replies: number(value['commentsCount']),
   tags: rows(value['tags']),
   chapters: chapters,
 );
@@ -442,4 +459,76 @@ Future<Map?> _fetchPagesBatched(
 Future<Map> resolvePage(String id, String asset, Map credentials) async {
   if (asset != 'cover' && !validId(asset)) return fail('query', 'query');
   return await preparedPage(id, asset, credentials, imageHosts, '');
+}
+
+Map _pikaComment(Map row) {
+  final user = obj(row['user']);
+  final avatar = picture(user['avatar']);
+  final likes = number(row['likesCount']);
+  final replies = number(row['commentsCount']);
+  return {
+    'id': str(row['_id']),
+    'text': str(row['content']),
+    if (str(row['created_at']).isNotEmpty) 'postedAt': str(row['created_at']),
+    'author': {
+      'id': str(user['_id']),
+      'name': str(user['name']),
+      if (avatar['locator'] != null) 'avatar': avatar['locator'],
+    },
+    if (likes > 0 || replies > 0)
+      'stats': {
+        if (likes > 0) 'likes': likes,
+        if (replies > 0) 'replies': replies,
+      },
+  };
+}
+
+Future<Map> comicComments(
+  String id,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
+  final stripped = id.startsWith('web:') ? id.substring(4) : id;
+  final key = stripped.split(':').first;
+  if (!validId(key)) return fail('query', 'query');
+  final page = cursor.isEmpty ? 1 : number(cursor['page']);
+  if (page < 1 || page > 10000) return fail('query', 'query');
+  final res = await requestApi('comics/$key/comments?page=$page', credentials);
+  if (failed(res)) return res;
+  final block = obj(res['comments']);
+  final comments = <Map>[];
+  for (final raw in rows(block['docs'])) {
+    final mapped = _pikaComment(obj(raw));
+    if (str(mapped['id']).isNotEmpty) comments.add(mapped);
+  }
+  final totalPages = number(block['pages']);
+  return {
+    'comments': comments,
+    if (comments.isNotEmpty && totalPages > page) 'cursor': {'page': page + 1},
+  };
+}
+
+Future<Map> comicCommentReplies(
+  String id,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
+  if (!validId(id)) return fail('query', 'query');
+  final page = cursor.isEmpty ? 1 : number(cursor['page']);
+  if (page < 1 || page > 10000) return fail('query', 'query');
+  final res = await requestApi('comments/$id/childrens?page=$page', credentials);
+  if (failed(res)) return res;
+  final block = obj(res['comments']);
+  final comments = <Map>[];
+  for (final raw in rows(block['docs'])) {
+    final mapped = _pikaComment(obj(raw));
+    if (str(mapped['id']).isNotEmpty) comments.add(mapped);
+  }
+  final totalPages = number(block['pages']);
+  return {
+    'comments': comments,
+    if (comments.isNotEmpty && totalPages > page) 'cursor': {'page': page + 1},
+  };
 }

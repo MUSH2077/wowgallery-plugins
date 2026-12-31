@@ -1,4 +1,6 @@
-# PikaPika 0.1.6 · 哔咔漫画来源
+# PikaPika 0.1.7 · 哔咔漫画来源
+
+0.1.7 新增只读评论与楼中楼子页声明（`operations: ['comments', 'commentReplies']`、`commentFeed: {readOnly: true, threads: true, repliesOperation: 'commentReplies'}`），使用原生 API `comics/{id}/comments` 与 `comments/{id}/childrens` 读取评论并同步更新 `plugins-js/pikapika` `0.1.7`。未改变权限、域名或登录方式。
 
 0.1.6 改用宿主 `randomHex` 与 `hmacSha256`（兼容旧宿主回退，不再调用 `pkce`），将多页 `eps`/`pages` 改为首页探顶后有界并发拉取，并补齐顶层 `sorts`（新到旧 / 旧到新 / 最多点赞 / 最多观看）与完整 `presentation` 声明。未改变权限、域名或登录方式。
 

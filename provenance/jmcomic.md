@@ -1,4 +1,6 @@
-# JMComic 0.1.5 · 漫画来源
+# JMComic 0.1.6 · 漫画来源
+
+0.1.6 新增只读评论子页声明（`operations: ['comments']`、`commentFeed: {readOnly: true}`、`actions` 评论入口）并解析作品页评论块，同步更新 `plugins-js/jmcomic` `0.1.6`。未改变权限、域名或登录方式。
 
 0.1.5 将分片页 MD5 校验合并为单次 `md5Batch` RPC（兼容旧宿主逐页回退），并补齐顶层 `sorts`（最新 / 最多观看 / 最多图片 / 最多收藏）与完整 `presentation` 声明。未改变权限、域名或登录方式。
 

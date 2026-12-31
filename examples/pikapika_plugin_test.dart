@@ -371,4 +371,70 @@ void main() {
     );
     expect(seenBody?['s'], 'ld');
   });
+
+  test('describe declares read-only threaded comments and fetches comments/replies', () async {
+    final desc = await const PluginRuntime().execute(
+      source: source,
+      request: {'operation': 'describe', 'parameters': {}, 'config': {}},
+      host: (_, __) async => {},
+    ) as Map;
+    expect(desc['operations'] as List, containsAll(['comments', 'commentReplies']));
+    final feed = desc['commentFeed'] as Map;
+    expect(feed['readOnly'], isTrue);
+    expect(feed['threads'], isTrue);
+    expect(feed['repliesOperation'], 'commentReplies');
+    store
+      ..addAll(connection)
+      ..addAll({'authToken': 'test-session', 'userId': 'sample'});
+    final res = await const PluginRuntime().execute(
+      source: source,
+      request: {
+        'operation': 'comments',
+        'parameters': {'id': 'web:$id'},
+        'config': {},
+      },
+      host: (method, args) async {
+        if (method == 'credentials') return {...store};
+        if (method == 'crypto') {
+          if (args['kind'] == 'randomHex') {
+            return {'value': '0123456789abcdef0123456789abcdef'};
+          }
+          return {'value': List.filled(64, 'c').join()};
+        }
+        final path = Uri.parse(args['url'] as String).path;
+        expect(path, '/comics/$id/comments');
+        return {
+          'status': 200,
+          'data': {
+            'code': 200,
+            'data': {
+              'comments': {
+                'docs': [
+                  {
+                    '_id': 'cc1234567890123456789012',
+                    'content': 'Nice chapter!',
+                    'created_at': '2026-12-31T08:00:00Z',
+                    'likesCount': 7,
+                    'commentsCount': 2,
+                    'user': {
+                      '_id': 'uu1234567890123456789012',
+                      'name': 'PikaReader',
+                      'avatar': {'path': 'av.jpg'},
+                    },
+                  },
+                ],
+                'page': 1,
+                'pages': 2,
+              },
+            },
+          },
+        };
+      },
+    ) as Map;
+    final comments = (res['comments'] as List).cast<Map>();
+    expect(comments.length, 1);
+    expect(comments.single['text'], 'Nice chapter!');
+    expect((comments.single['stats'] as Map)['likes'], 7);
+    expect(res['cursor'], {'page': 2});
+  });
 }

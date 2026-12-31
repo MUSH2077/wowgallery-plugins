@@ -125,4 +125,48 @@ void main() {
     expect(acted['ok'], isTrue);
     expect((acted['state'] as Map)['category'], '1019');
   });
+
+  test('describe declares read-only comments and parses gallery comments', () async {
+    final desc = await const PluginRuntime().execute(
+      source: source,
+      request: {'operation': 'describe', 'parameters': {}, 'config': {}},
+      host: (_, __) async => {},
+    ) as Map;
+    expect(desc['operations'] as List, contains('comments'));
+    expect((desc['commentFeed'] as Map)['readOnly'], isTrue);
+    final actions = (desc['actions'] as List).cast<Map>();
+    expect(actions.any((a) => a['id'] == 'comments' && a['page'] == true), isTrue);
+
+    final res = await const PluginRuntime().execute(
+      source: source,
+      request: {
+        'operation': 'comments',
+        'parameters': {'id': '12345:abcdef1234:pages'},
+        'config': {},
+      },
+      host: (method, args) async {
+        if (method == 'credentials') return {};
+        if (method == 'html') return extractHtml(args);
+        return {
+          'status': 200,
+          'data': '''
+            <div id="cdiv">
+              <div class="c1">
+                <a name="c101"></a>
+                <div class="c3">Posted on 31 December 2026, 10:00 by <a href="https://e-hentai.org/u/1">ReaderA</a></div>
+                <div class="c5"><span>+12</span></div>
+                <div class="c6">Great gallery!</div>
+              </div>
+            </div>
+          ''',
+        };
+      },
+    ) as Map;
+    final comments = (res['comments'] as List).cast<Map>();
+    expect(comments.length, 1);
+    expect(comments.single['id'], 'c101');
+    expect(comments.single['text'], 'Great gallery!');
+    expect((comments.single['author'] as Map)['name'], 'ReaderA');
+    expect((comments.single['stats'] as Map)['score'], 12);
+  });
 }

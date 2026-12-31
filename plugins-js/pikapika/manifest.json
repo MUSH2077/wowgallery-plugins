@@ -1,7 +1,7 @@
 {
   "id": "pikapika",
   "name": "PikaPika",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "runtime": "js-0.1",
   "apiVersion": "0.1",
   "entry": "index.js",

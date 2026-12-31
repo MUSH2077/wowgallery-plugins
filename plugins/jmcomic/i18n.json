@@ -23,7 +23,8 @@
       "sortLatest": "最新",
       "sortViews": "最多观看",
       "sortPictures": "最多图片",
-      "sortFavorites": "最多收藏"
+      "sortFavorites": "最多收藏",
+      "comments": "评论"
     },
     "en": {
       "name": "JMComic",
@@ -47,7 +48,8 @@
       "sortLatest": "Latest",
       "sortViews": "Most viewed",
       "sortPictures": "Most pages",
-      "sortFavorites": "Most favorited"
+      "sortFavorites": "Most favorited",
+      "comments": "Comments"
     }
   }
 }

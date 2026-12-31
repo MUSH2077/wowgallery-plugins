@@ -1,7 +1,7 @@
-// Generated UI catalog: 81402f26d68c54fb15607fc657edc4bb8a33a081c5d7f7d52a35a3a551d62051
+// Generated UI catalog: 8b4e5382f0dba6aba8200669d102c9dc74db2525d05634fad228ce4a29cc553e
 import 'dart:convert';
-final _pluginMessageKeys = <String,String>{"PikaPika":"name","最新漫画":"latest","设置":"settings","漫画":"works","按标题、作者或标签搜索":"search","登录 PikaPika":"signIn","用户名和密码登录":"apiLogin","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请在「账号与授权」登录哔咔。":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","目录超出单次读取范围，未返回不完整的章节":"limit","用户名或邮箱":"email","密码":"password","获授权的 API Key":"key","获授权的签名密钥":"secret","哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。":"setup","哔咔会话已失效，请重新登录。":"expired","登录失败，请检查用户名或邮箱、密码和应用授权。":"loginFailed","新到旧":"sortNewest","旧到新":"sortOldest","最多点赞":"sortLikes","最多观看":"sortViews"};
-final _pluginMessageTemplates = <String,String>{"name":"PikaPika","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 PikaPika","apiLogin":"用户名和密码登录","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请在「账号与授权」登录哔咔。","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","limit":"目录超出单次读取范围，未返回不完整的章节","email":"用户名或邮箱","password":"密码","key":"获授权的 API Key","secret":"获授权的签名密钥","setup":"哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。","expired":"哔咔会话已失效，请重新登录。","loginFailed":"登录失败，请检查用户名或邮箱、密码和应用授权。","sortNewest":"新到旧","sortOldest":"旧到新","sortLikes":"最多点赞","sortViews":"最多观看"};
+final _pluginMessageKeys = <String,String>{"PikaPika":"name","最新漫画":"latest","设置":"settings","漫画":"works","按标题、作者或标签搜索":"search","登录 PikaPika":"signIn","用户名和密码登录":"apiLogin","搜索条件":"browseQueryGroup","已加载":"browseLoadedGroup","请在「账号与授权」登录哔咔。":"auth","没有找到可读取的漫画内容，请检查站点页面或访问权限":"content","已达站点访问上限，请稍后重试":"rate","站点要求在浏览器中验证":"challenge","站点暂时不可用":"network","无效的漫画或章节引用":"query","不支持该操作":"unsupported","正文":"chapter","目录超出单次读取范围，未返回不完整的章节":"limit","用户名或邮箱":"email","密码":"password","获授权的 API Key":"key","获授权的签名密钥":"secret","哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。":"setup","哔咔会话已失效，请重新登录。":"expired","登录失败，请检查用户名或邮箱、密码和应用授权。":"loginFailed","新到旧":"sortNewest","旧到新":"sortOldest","最多点赞":"sortLikes","最多观看":"sortViews","评论":"comments"};
+final _pluginMessageTemplates = <String,String>{"name":"PikaPika","latest":"最新漫画","settings":"设置","works":"漫画","search":"按标题、作者或标签搜索","signIn":"登录 PikaPika","apiLogin":"用户名和密码登录","browseQueryGroup":"搜索条件","browseLoadedGroup":"已加载","auth":"请在「账号与授权」登录哔咔。","content":"没有找到可读取的漫画内容，请检查站点页面或访问权限","rate":"已达站点访问上限，请稍后重试","challenge":"站点要求在浏览器中验证","network":"站点暂时不可用","query":"无效的漫画或章节引用","unsupported":"不支持该操作","chapter":"正文","limit":"目录超出单次读取范围，未返回不完整的章节","email":"用户名或邮箱","password":"密码","key":"获授权的 API Key","secret":"获授权的签名密钥","setup":"哔咔原生接口需要应用授权。请先在「连接与目录」配置已获授权的 API Key 和签名密钥，再用账号密码登录。","expired":"哔咔会话已失效，请重新登录。","loginFailed":"登录失败，请检查用户名或邮箱、密码和应用授权。","sortNewest":"新到旧","sortOldest":"旧到新","sortLikes":"最多点赞","sortViews":"最多观看","comments":"评论"};
 // Tables are generated from this plugin's authored catalog, never a shared lexicon.
 String? pluginTextKey(String value) => _pluginMessageKeys[value];
 
@@ -32,6 +32,8 @@ Map comicDescription(
   Map? presentation,
   List extraOperations = const [],
   List extraEntries = const [],
+  Map? commentFeed,
+  List extraActions = const [],
 }) => <String, dynamic>{
   'operations': [
     'browse',
@@ -55,6 +57,8 @@ Map comicDescription(
   if (browseSpecs != null && browseSpecs.isNotEmpty) 'browseSpecs': browseSpecs,
   if (presentation != null && presentation.isNotEmpty)
     'presentation': presentation,
+  if (commentFeed != null && commentFeed.isNotEmpty) 'commentFeed': commentFeed,
+  if (extraActions.isNotEmpty) 'actions': extraActions,
   'search': <String, dynamic>{
     'defaultEntry': 'home',
     'scopeKey': 'search',
@@ -165,6 +169,7 @@ Map book(
   String url = '',
   List tags = const [],
   int count = 0,
+  int replies = 0,
   List? chapters,
 }) => <String, dynamic>{
   'id': id,
@@ -176,6 +181,7 @@ Map book(
   if (author.isNotEmpty) 'creator': <String, dynamic>{'name': author, 'displayName': author},
   if (description.isNotEmpty) 'description': description,
   if (count > 0) 'pageCount': count,
+  if (replies > 0) 'stats': <String, dynamic>{'replies': replies},
   'tags': [
     for (final tag in tags)
       if (str(tag).isNotEmpty) <String, dynamic>{'name': str(tag)},
@@ -269,6 +275,22 @@ Future<dynamic> _sourcePlugin(Map request) async {
     return await listing(query, obj(p['cursor']), credentials, p);
   }
   if (op == 'getWork') return await detail(str(p['id']), credentials);
+  if (op == 'comments') {
+    return await comicComments(
+      str(p['id']),
+      obj(p['cursor']),
+      credentials,
+      p,
+    );
+  }
+  if (op == 'commentReplies') {
+    return await comicCommentReplies(
+      str(p['id']),
+      obj(p['cursor']),
+      credentials,
+      p,
+    );
+  }
   if (op == 'resolveMedia') {
     if (p['purpose'] == 'download') return fail('unsupported', 'permission');
     return await resolvePage(str(p['workId']), str(p['id']), credentials);
@@ -440,6 +462,22 @@ Map describeComic() {
   ];
   final description = comicDescription(
     authSpec(),
+    extraOperations: const ['comments', 'commentReplies'],
+    commentFeed: const <String, dynamic>{
+      'readOnly': true,
+      'threads': true,
+      'repliesOperation': 'commentReplies',
+    },
+    extraActions: [
+      <String, dynamic>{
+        'id': 'comments',
+        'page': true,
+        'placement': 'body',
+        'readOnly': true,
+        'label': pluginTextFallback('comments'),
+        'labelKey': 'comments',
+      },
+    ],
     browseSpecs: [
       <String, dynamic>{'entry': 'home', 'sorts': sorts},
       <String, dynamic>{'operation': 'search', 'sorts': sorts},
@@ -696,6 +734,7 @@ Map comic(Map value, {List? chapters}) => book(
   author: str(value['author']),
   description: str(value['description']),
   count: number(value['pagesCount']),
+  replies: number(value['commentsCount']),
   tags: rows(value['tags']),
   chapters: chapters,
 );
@@ -871,6 +910,78 @@ Future<Map?> _fetchPagesBatched(
 Future<Map> resolvePage(String id, String asset, Map credentials) async {
   if (asset != 'cover' && !validId(asset)) return fail('query', 'query');
   return await preparedPage(id, asset, credentials, imageHosts, '');
+}
+
+Map _pikaComment(Map row) {
+  final user = obj(row['user']);
+  final avatar = picture(user['avatar']);
+  final likes = number(row['likesCount']);
+  final replies = number(row['commentsCount']);
+  return <String, dynamic>{
+    'id': str(row['_id']),
+    'text': str(row['content']),
+    if (str(row['created_at']).isNotEmpty) 'postedAt': str(row['created_at']),
+    'author': <String, dynamic>{
+      'id': str(user['_id']),
+      'name': str(user['name']),
+      if (avatar['locator'] != null) 'avatar': avatar['locator'],
+    },
+    if (likes > 0 || replies > 0)
+      'stats': <String, dynamic>{
+        if (likes > 0) 'likes': likes,
+        if (replies > 0) 'replies': replies,
+      },
+  };
+}
+
+Future<Map> comicComments(
+  String id,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
+  final stripped = id.startsWith('web:') ? id.substring(4) : id;
+  final key = stripped.split(':').first;
+  if (!validId(key)) return fail('query', 'query');
+  final page = cursor.isEmpty ? 1 : number(cursor['page']);
+  if (page < 1 || page > 10000) return fail('query', 'query');
+  final res = await requestApi('comics/$key/comments?page=$page', credentials);
+  if (failed(res)) return res;
+  final block = obj(res['comments']);
+  final comments = <Map>[];
+  for (final raw in rows(block['docs'])) {
+    final mapped = _pikaComment(obj(raw));
+    if (str(mapped['id']).isNotEmpty) comments.add(mapped);
+  }
+  final totalPages = number(block['pages']);
+  return <String, dynamic>{
+    'comments': comments,
+    if (comments.isNotEmpty && totalPages > page) 'cursor': <String, dynamic>{'page': page + 1},
+  };
+}
+
+Future<Map> comicCommentReplies(
+  String id,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
+  if (!validId(id)) return fail('query', 'query');
+  final page = cursor.isEmpty ? 1 : number(cursor['page']);
+  if (page < 1 || page > 10000) return fail('query', 'query');
+  final res = await requestApi('comments/$id/childrens?page=$page', credentials);
+  if (failed(res)) return res;
+  final block = obj(res['comments']);
+  final comments = <Map>[];
+  for (final raw in rows(block['docs'])) {
+    final mapped = _pikaComment(obj(raw));
+    if (str(mapped['id']).isNotEmpty) comments.add(mapped);
+  }
+  final totalPages = number(block['pages']);
+  return <String, dynamic>{
+    'comments': comments,
+    if (comments.isNotEmpty && totalPages > page) 'cursor': <String, dynamic>{'page': page + 1},
+  };
 }
 
 // Presentation only. Leaf keys, values, conditions and query execution stay

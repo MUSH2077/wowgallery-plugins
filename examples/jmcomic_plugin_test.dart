@@ -196,4 +196,42 @@ void main() {
     );
     expect(seenQuery?['o'], 'mv');
   });
+
+  test('describe declares read-only comments and parses album comments', () async {
+    final desc = await const PluginRuntime().execute(
+      source: source,
+      request: {'operation': 'describe', 'parameters': {}, 'config': {}},
+      host: (_, __) async => {},
+    ) as Map;
+    expect(desc['operations'] as List, contains('comments'));
+    expect((desc['commentFeed'] as Map)['readOnly'], isTrue);
+    final res = await const PluginRuntime().execute(
+      source: source,
+      request: {
+        'operation': 'comments',
+        'parameters': {'id': '127:photo:500000'},
+        'config': {},
+      },
+      host: (method, args) async {
+        if (method == 'credentials') return {};
+        if (method == 'html') return extractHtml(args);
+        expect(Uri.parse(args['url']).path, '/album/127');
+        return {
+          'status': 200,
+          'data': '''
+            <div class="timeline-content" id="comment_9">
+              <div class="timeline-username">JMReader</div>
+              <div class="timeline-date">2026-12-31</div>
+              <p class="timeline-content-text">Awesome art</p>
+            </div>
+          ''',
+        };
+      },
+    ) as Map;
+    final comments = (res['comments'] as List).cast<Map>();
+    expect(comments.length, 1);
+    expect(comments.single['id'], 'comment_9');
+    expect(comments.single['text'], 'Awesome art');
+    expect((comments.single['author'] as Map)['name'], 'JMReader');
+  });
 }

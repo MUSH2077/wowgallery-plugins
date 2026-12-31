@@ -1,7 +1,7 @@
 {
   "id": "e-hentai",
   "name": "E-Hentai",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "runtime": "js-0.1",
   "apiVersion": "0.1",
   "entry": "index.js",

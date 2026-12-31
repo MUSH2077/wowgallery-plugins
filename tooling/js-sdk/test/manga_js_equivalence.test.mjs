@@ -113,3 +113,64 @@ test('pikapika js-0.1 uses randomHex/hmacSha256 and fetches 5 pages cleanly', as
   assert.equal(hmacCalls, 5);
   assert.deepEqual(res.extensions.chapters.map((c) => c.order), [1, 2, 3, 4, 5]);
 });
+
+test('all 3 js-0.1 manga pilots declare read-only comments and parse fixtures', async () => {
+  const ehManifest = JSON.parse(fs.readFileSync(path.join(PLUGINS_JS_DIR, 'e-hentai', 'manifest.json'), 'utf8'));
+  const ehSim = createHostSimulator({
+    manifest: ehManifest,
+    fixtures: {
+      'https://e-hentai.org/g/12345/abcdef1234/': {
+        status: 200,
+        body: '<div class="c1"><a name="c1"></a><div class="c3">Posted on 31 December 2026, 10:00 by <a href="u">Bob</a></div><div class="c6">Cool!</div></div></div>',
+      },
+    },
+  });
+  const eh = (await loadJsPlugin('e-hentai'))(ehSim.host);
+  assert.equal(eh.describe().commentFeed.readOnly, true);
+  const ehComments = await eh.comments({ id: '12345:abcdef1234' });
+  assert.equal(ehComments.comments.length, 1);
+  assert.equal(ehComments.comments[0].text, 'Cool!');
+
+  const jmManifest = JSON.parse(fs.readFileSync(path.join(PLUGINS_JS_DIR, 'jmcomic', 'manifest.json'), 'utf8'));
+  const jmSim = createHostSimulator({
+    manifest: jmManifest,
+    fixtures: {
+      'https://18comic.ink/album/127': {
+        status: 200,
+        body: '<div class="timeline-content">Nice book</div>',
+      },
+    },
+  });
+  const jm = (await loadJsPlugin('jmcomic'))(jmSim.host);
+  assert.equal(jm.describe().commentFeed.readOnly, true);
+  const jmComments = await jm.comments({ id: '127:photo:500000' });
+  assert.equal(jmComments.comments.length, 1);
+  assert.equal(jmComments.comments[0].text, 'Nice book');
+
+  const pikaManifest = JSON.parse(fs.readFileSync(path.join(PLUGINS_JS_DIR, 'pikapika', 'manifest.json'), 'utf8'));
+  const pikaSim = createHostSimulator({
+    manifest: pikaManifest,
+    fixtures: {
+      'https://picaapi.picacomic.com/comics/ab1234567890123456789012/comments?page=1': {
+        status: 200,
+        body: JSON.stringify({
+          code: 200,
+          data: {
+            comments: {
+              docs: [{ _id: 'c1', content: 'Pika!', _user: { _id: 'u1', name: 'Alice' } }],
+              pages: 1,
+            },
+          },
+        }),
+      },
+    },
+  });
+  pikaSim.secrets.set('apiKey', 'k');
+  pikaSim.secrets.set('clientSecret', 's');
+  const pika = (await loadJsPlugin('pikapika'))(pikaSim.host);
+  assert.equal(pika.describe().commentFeed.readOnly, true);
+  assert.equal(pika.describe().commentFeed.threads, true);
+  const pikaComments = await pika.comments({ id: 'ab1234567890123456789012' });
+  assert.equal(pikaComments.comments.length, 1);
+  assert.equal(pikaComments.comments[0].text, 'Pika!');
+});

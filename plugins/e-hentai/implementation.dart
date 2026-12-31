@@ -23,7 +23,18 @@ Future<Map> accountInfo(Map credentials) async {
   return {'id': id, 'name': 'E-Hentai #$id'};
 }
 
-List comicExtraOperations() => const ['renderSurface', 'onAction'];
+List comicExtraOperations() => const ['renderSurface', 'onAction', 'comments'];
+Map comicCommentFeed() => const {'readOnly': true};
+List comicExtraActions() => [
+  {
+    'id': 'comments',
+    'page': true,
+    'placement': 'body',
+    'readOnly': true,
+    'label': pluginTextFallback('comments'),
+    'labelKey': 'comments',
+  },
+];
 List comicExtraEntries() => [
   {
     'id': 'guide',
@@ -241,6 +252,7 @@ Future<Map> detail(String id, Map credentials) async {
       field('artist', '#taglist a[id^="ta_artist"]'),
     ]),
     group('tags', '#taglist a', [field('name', '')]),
+    group('comments', '#cdiv .c1', [field('text', '.c6')]),
   ]);
   final info = first(data, 'info');
   final title = str(info['original']).isEmpty
@@ -249,6 +261,7 @@ Future<Map> detail(String id, Map credentials) async {
   if (title.isEmpty) return fail('content', 'content');
   final cover = match(str(info['cover']), r"""url\(['"]?([^'")]+)""");
   final count = number(match(str(info['count']), r'(\d+)\s+pages?'));
+  final commentCount = rows(data['comments']).length;
   return book(
     id,
     title,
@@ -256,6 +269,7 @@ Future<Map> detail(String id, Map credentials) async {
     author: str(info['artist']),
     url: '$site$path',
     count: count,
+    replies: commentCount,
     tags: rows(data['tags']).map((t) => t['name']).toList(),
     chapters: [
       {
@@ -359,3 +373,55 @@ Future<Map> resolvePage(String id, String asset, Map credentials) async {
   }
   return fail('node', 'media');
 }
+
+Future<Map> comicComments(
+  String id,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async {
+  final normalized = id.endsWith(':pages') ? id.substring(0, id.length - 6) : id;
+  if (!galleryId(normalized)) return fail('query', 'query');
+  final path = '/g/${normalized.replaceAll(':', '/')}/';
+  final res = await web(path, credentials);
+  if (failed(res)) return res;
+  final data = await parse(res, [
+    group('comments', '#cdiv .c1', [
+      field('anchor', 'a[name^="c"]', 'name'),
+      field('author', '.c3 a'),
+      field('header', '.c3'),
+      field('score', '.c5 span'),
+      field('text', '.c6'),
+    ]),
+  ]);
+  final comments = <Map>[];
+  var index = 0;
+  for (final row in rows(data['comments'])) {
+    index += 1;
+    final text = str(row['text']);
+    if (text.isEmpty) continue;
+    final rawAnchor = str(row['anchor']);
+    final commentId = rawAnchor.isNotEmpty ? rawAnchor : 'eh-$index';
+    final authorName = str(row['author']).isNotEmpty
+        ? str(row['author'])
+        : 'Anonymous';
+    final header = str(row['header']);
+    final postedAt = match(header, r'Posted on\s+([^,]+(?:,\s*\d{2}:\d{2})?)');
+    final score = int.tryParse(match(str(row['score']), r'([+-]?\d+)')) ?? 0;
+    comments.add({
+      'id': commentId,
+      'text': text,
+      if (postedAt.isNotEmpty) 'postedAt': postedAt,
+      'author': {'id': authorName, 'name': authorName},
+      if (score != 0) 'stats': {'score': score},
+    });
+  }
+  return {'comments': comments};
+}
+
+Future<Map> comicCommentReplies(
+  String id,
+  Map cursor,
+  Map credentials, [
+  Map params = const {},
+]) async => fail('unsupported', 'unsupported');

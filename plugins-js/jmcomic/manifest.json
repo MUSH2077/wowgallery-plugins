@@ -1,7 +1,7 @@
 {
   "id": "jmcomic",
   "name": "JMComic",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "runtime": "js-0.1",
   "apiVersion": "0.1",
   "entry": "index.js",

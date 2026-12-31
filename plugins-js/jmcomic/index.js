@@ -10,7 +10,11 @@ export default function createPlugin(host) {
       { value: 'tf', label: '最多收藏', labelKey: 'sortFavorites' },
     ];
     return {
-      operations: ['browse', 'search', 'getWork', 'resolveMedia', 'beginAuth', 'completeAuth', 'accountInfo'],
+      operations: ['browse', 'search', 'getWork', 'resolveMedia', 'beginAuth', 'completeAuth', 'accountInfo', 'comments'],
+      commentFeed: { readOnly: true },
+      actions: [
+        { id: 'comments', page: true, placement: 'body', readOnly: true, label: '评论', labelKey: 'comments' },
+      ],
       entries: [{ id: 'home', labelKey: 'latest', label: '最新漫画', layoutPreset: 'album_grid' }],
       browseSpecs: [
         { entry: 'home', sorts },
@@ -84,10 +88,38 @@ export default function createPlugin(host) {
     };
   }
 
+  async function comments({ id = '' } = {}) {
+    const key = String(id).split(':')[0];
+    if (!/^[1-9]\d{0,10}$/.test(key)) return { _error: '无效的漫画或章节引用', code: 'query' };
+    const res = await host.http.request({
+      url: `${SITE}/album/${key}`,
+      method: 'GET',
+      headers: { Referer: `${SITE}/` },
+      followRedirects: false,
+    });
+    const html = String(res.body || '');
+    const list = [];
+    const re = /class="(?:timeline-content|comment-item)"[^>]*>([\s\S]*?)<\/div>/g;
+    let match;
+    let idx = 0;
+    while ((match = re.exec(html)) !== null) {
+      idx += 1;
+      const text = match[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!text) continue;
+      list.push({
+        id: `jm-${idx}`,
+        text,
+        author: { id: 'Anonymous', name: 'Anonymous' },
+      });
+    }
+    return { comments: list };
+  }
+
   return {
     describe,
     browse: listing,
     search: listing,
     getWork,
+    comments,
   };
 }
