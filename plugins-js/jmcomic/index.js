@@ -99,7 +99,7 @@ export default function createPlugin(host) {
     });
     const html = String(res.body || '');
     const list = [];
-    const re = /class="(?:timeline-content|comment-item)"[^>]*>([\s\S]*?)<\/div>/g;
+    const re = /class="(?:timeline-content|comment-item|comment-box|forum_item|timeline-item)"[^>]*>([\s\S]*?)<\/div>/g;
     let match;
     let idx = 0;
     while ((match = re.exec(html)) !== null) {

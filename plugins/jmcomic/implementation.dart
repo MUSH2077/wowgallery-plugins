@@ -208,6 +208,11 @@ Future<Map> detail(String id, Map credentials) async {
       field('title', ''),
     ]),
     group('start', 'a[href*="/photo/"]', [field('url', '', 'href')]),
+    group(
+      'comments',
+      '.timeline-content, .comment-item, .comment-box, .forum_item, .timeline-item, [id^="comment_"]',
+      [field('text', '.timeline-content-text, .comment-content, .comment-body, p')],
+    ),
   ]);
   final info = first(data, 'info');
   final title = str(info['title']);
@@ -230,6 +235,9 @@ Future<Map> detail(String id, Map credentials) async {
       'title': pluginTextFallback('chapter'),
     };
   }
+  final commentCount = rows(data['comments'])
+      .where((row) => str(row['text']).isNotEmpty)
+      .length;
   return book(
     id,
     title,
@@ -242,6 +250,7 @@ Future<Map> detail(String id, Map credentials) async {
     author: str(info['author']),
     description: str(info['description']),
     count: number(match(str(info['count']), r'(\d+)')),
+    replies: commentCount,
     tags: rows(data['tags']).map((e) => e['name']).toList(),
     url: '$site/album/$id',
     chapters: chapters.values.toList(),
@@ -385,12 +394,25 @@ Future<Map> comicComments(
   final res = await web('/album/$key', credentials);
   if (failed(res)) return res;
   final data = await parse(res, [
-    group('comments', '.timeline-content, .comment-item, [id^="comment_"]', [
-      field('id', '', 'id'),
-      field('author', '.timeline-username, .comment-author, .username'),
-      field('postedAt', '.timeline-date, .comment-date, .date'),
-      field('text', '.timeline-content-text, .comment-content, .comment-body, p'),
-    ]),
+    group(
+      'comments',
+      '.timeline-content, .comment-item, .comment-box, .forum_item, .timeline-item, [id^="comment_"]',
+      [
+        field('id', '', 'id'),
+        field(
+          'author',
+          '.timeline-username, .comment-author, .username, .author, .user-name, strong',
+        ),
+        field(
+          'postedAt',
+          '.timeline-date, .comment-date, .date, .time, time',
+        ),
+        field(
+          'text',
+          '.timeline-content-text, .comment-content, .comment-body, .content, p',
+        ),
+      ],
+    ),
   ]);
   final comments = <Map>[];
   var index = 0;

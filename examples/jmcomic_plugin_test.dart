@@ -233,5 +233,43 @@ void main() {
     expect(comments.single['id'], 'comment_9');
     expect(comments.single['text'], 'Awesome art');
     expect((comments.single['author'] as Map)['name'], 'JMReader');
+
+    final work = await call('''
+      <div class="cover-view"><img src="$album"></div>
+      <div class="comment-box" id="comment_11">
+        <span class="user-name">ReaderTwo</span>
+        <time>2026-12-30 14:20</time>
+        <div class="comment-body">Nice linework</div>
+      </div>
+    ''');
+    expect((work['stats'] as Map)['replies'], 1);
+    final altRes = await const PluginRuntime().execute(
+      source: source,
+      request: {
+        'operation': 'comments',
+        'parameters': {'id': '127'},
+        'config': {},
+      },
+      host: (method, args) async {
+        if (method == 'credentials') return {};
+        if (method == 'html') return extractHtml(args);
+        return {
+          'status': 200,
+          'data': '''
+            <div class="comment-box" id="comment_11">
+              <span class="user-name">ReaderTwo</span>
+              <time>2026-12-30 14:20</time>
+              <div class="comment-body">Nice linework</div>
+            </div>
+          ''',
+        };
+      },
+    ) as Map;
+    final altComments = (altRes['comments'] as List).cast<Map>();
+    expect(altComments.length, 1);
+    expect(altComments.single['id'], 'comment_11');
+    expect(altComments.single['text'], 'Nice linework');
+    expect(altComments.single['postedAt'], '2026-12-30 14:20');
+    expect((altComments.single['author'] as Map)['name'], 'ReaderTwo');
   });
 }
