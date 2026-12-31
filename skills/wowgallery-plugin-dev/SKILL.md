@@ -33,6 +33,7 @@ Build cross-platform WowGallery plugins running inside QuickJS (Android, 32 MiB 
      - Settings groups are separated cleanly (`account`, `search`, `connection`, `content`/`download`/`plugin`, `display`/`reader`/`sharing`/`video`).
      - Compact 2–4 option remote single-select filters (`type: "select"`) are auto-promoted into the `SourceBrowser` inline quick-filter pill rail; use `placement: "sheet"` only when a filter must stay inside the secondary filter sheet.
      - Source switching lives in the edge-docking Floating Source Orb (never draw a custom top-bar source switcher); image search uses embedded host engines only.
+     - **Hero & Shared-Element Continuity**: Always emit stable, list-unique `itemId` / `creator.id` and accurate `cover.aspectRatio` (or media dimensions) so host Hero (`WowSearchHero`, creator avatar Hero) and shared-element transitions (`GalleryDetailTransition`, `GalleryViewerLink`, Surface `navigate_surface` / `open_detail`) fly smoothly without duplicate-tag collisions or aspect-ratio jumps. Prefer Layer 1 host templates to inherit all host Hero transitions automatically; in Layer 2 surfaces, use `search_header`, `media_card`, and `hero_header` cleanly without duplicating native chrome or adding custom animations.
    - Read `references/api-cheatsheet.md` and `references/surface-ui-catalog.md` for exact field tables.
 
 4. **Validate, Smoke Test & Pack**:

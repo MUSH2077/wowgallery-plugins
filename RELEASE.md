@@ -11,9 +11,9 @@ See the [tiered delivery policy](scripts/distribution/POLICY.md).
 
 ## 何时投放 / When to distribute
 
-日常插件开发按源码契约更新版本、推送和合并，复核主线 CI 后收尾。仅在所有者明确要求本批插件投放后，按[审核规则](scripts/distribution/POLICY.md)逐项确认签名和发布。独立按需更新，无须随宿主发版。每次推送包或索引前，工具使用 GitHub CLI 只读核对每项准入记录的公开 `sourceCommit` 已通过主线验证。私有复核提交不作为公开 CI 的查询依据。投放后核对索引、可下载包和两仓双语说明。
+日常插件开发按源码契约更新版本、推送和合并，复核主线 CI 后收尾。仅在所有者明确要求本批插件投放后，按[审核规则](scripts/distribution/POLICY.md)逐项确认签名和发布。独立按需更新，无须随宿主发版。每次推送包或索引前，工具使用 GitHub CLI 只读核对每项准入记录的公开 `sourceCommit` 已通过主线验证。私有复核提交不作为公开 CI 的查询依据。投放后核对索引、可下载包和两仓双语说明。每次插件目录、SDK 或运行时的重大更新时，须按需复核并更新 `README.md` 与 `README.en.md`（插件清单、SDK/运行时亮点、`docs/assets/` 可视化资源与订阅说明）。
 
-Stop after verifying the source merge. Distribute plugins independently and only when the project owner explicitly requests the selected delivery. Keep the owner request private. Before pushing packages or the index, the tool checks the main push for every reviewed public source commit. After activation, verify the index, packages and both projects' download and subscription instructions.
+Stop after verifying the source merge. Distribute plugins independently and only when the project owner explicitly requests the selected delivery. Keep the owner request private. Before pushing packages or the index, the tool checks the main push for every reviewed public source commit. After activation, verify the index, packages and both projects' download and subscription instructions. For major plugin catalog, SDK, or runtime updates, review and update both `README.md` and `README.en.md` (plugin inventory, SDK/runtime highlights, `docs/assets/` visuals, and subscription guidance) as needed.
 
 ## Review and stage
 
