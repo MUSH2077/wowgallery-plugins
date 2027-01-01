@@ -211,7 +211,7 @@
     <g transform="translate(0, 132)">
       <rect x="2" y="2" width="94" height="26" rx="8" class="shadow"/>
       <rect width="94" height="26" rx="8" class="pill"/>
-      <text x="47" y="17" text-anchor="middle" class="pill-txt">SDK 1.24.0</text>
+      <text x="47" y="17" text-anchor="middle" class="pill-txt">SDK 1.25.0</text>
     </g>
     <g transform="translate(106, 132)">
       <rect x="2" y="2" width="138" height="26" rx="8" class="shadow"/>

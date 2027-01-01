@@ -5,7 +5,7 @@
 <p align="center">Source code and tools for sandboxed site adapters, reverse image search engines, and dual-track <code>js-0.1</code> / <code>d4rt</code> plugin development.</p>
 
 <p align="center">
-  <a href="PLUGIN_CONTRACT.md"><img alt="Plugin SDK 1.24.0" src="https://img.shields.io/badge/Plugin%20SDK-1.24.0-1464e5?style=flat-square"></a>
+  <a href="PLUGIN_CONTRACT.md"><img alt="Plugin SDK 1.25.0" src="https://img.shields.io/badge/Plugin%20SDK-1.25.0-1464e5?style=flat-square"></a>
   <a href="docs/llms.txt"><img alt="Runtime d4rt + js-0.1" src="https://img.shields.io/badge/Runtime-d4rt%20%2B%20js--0.1-0d9488?style=flat-square"></a>
   <a href="https://github.com/MUSH2077/wowgallery-plugin-repo"><img alt="Signed catalog" src="https://img.shields.io/badge/Catalog-Signed-365288?style=flat-square"></a>
   <a href="https://github.com/MUSH2077/wowgallery-plugins/actions/workflows/verify.yml"><img alt="Verify" src="https://img.shields.io/github/actions/workflow/status/MUSH2077/wowgallery-plugins/verify.yml?branch=main&amp;style=flat-square&amp;label=Verify"></a>
@@ -44,13 +44,17 @@
 
 Opt in to the [signed team catalog](https://github.com/MUSH2077/wowgallery-plugin-repo) in the app's plugin settings and confirm individual installs. The tables below reflect [available sources](plugins/catalog.json); check the signed catalog for installable packages. This source repository is not a subscription URL.
 
-### Online Content Sources (3)
+### Online Content Sources (7)
 
 | Plugin | Capabilities | Review |
 | --- | --- | --- |
 | [Bilibili](plugins/bilibili/) | Video browsing & playback (DASH / MP4 fallback), danmaku/subtitles/segments, QR & WebView auth, comment image upload, following groups | [Manifest](plugins/bilibili/manifest.json) · [Provenance](provenance/bilibili.md) |
 | [Pixiv](plugins/pixiv/) | Illustration & manga browsing, WebView PKCE OAuth, Ugoira metadata, public collections, series watchlist, articles, and mirror domain slot | [Manifest](plugins/pixiv/manifest.json) · [Provenance](provenance/pixiv.md) |
 | [Danbooru](plugins/danbooru/) | Tag search, pools, parent/child posts, wiki/notes, three-state votes, quote replies, account blacklist compilation, and creator link discovery | [Manifest](plugins/danbooru/manifest.json) · [Provenance](provenance/danbooru.md) |
+| [JMComic](plugins/jmcomic/) | Manga search, chapters and read-only comments | [Manifest](plugins/jmcomic/manifest.json) · [Provenance](provenance/jmcomic.md) |
+| [PikaPika](plugins/pikapika/) | Categories, chapters and read-only comments. Access requires authorization | [Manifest](plugins/pikapika/manifest.json) · [Provenance](provenance/pikapika.md) |
+| [E-Hentai](plugins/e-hentai/) | Gallery search, page navigation and read-only comments | [Manifest](plugins/e-hentai/manifest.json) · [Provenance](provenance/e-hentai.md) |
+| [Wallpaper Engine](plugins/wallpaper-engine/) | Browse and search Steam Workshop. Downloads require a host with SDK 1.25.0 support and a Steam account that owns the product | [Manifest](plugins/wallpaper-engine/manifest.json) · [Provenance](provenance/wallpaper-engine.md) |
 
 ### Reverse Image Search Engines (7)
 
