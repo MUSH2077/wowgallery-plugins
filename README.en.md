@@ -56,6 +56,8 @@ Opt in to the [signed team catalog](https://github.com/MUSH2077/wowgallery-plugi
 | [E-Hentai](plugins/e-hentai/) | Gallery search, page navigation and read-only comments | [Manifest](plugins/e-hentai/manifest.json) · [Provenance](provenance/e-hentai.md) |
 | [Wallpaper Engine](plugins/wallpaper-engine/) | Browse and search Steam Workshop. Downloads require a host with SDK 1.25.0 support and a Steam account that owns the product | [Manifest](plugins/wallpaper-engine/manifest.json) · [Provenance](provenance/wallpaper-engine.md) |
 
+Hosts that support source display presets apply them when no user preference is set. Bilibili defaults to two columns with the title, creator, views, danmaku count and duration. Enable reply counts and publication dates in the card editor. Pixiv uses two columns, Danbooru prioritizes images, comic sources show full covers with titles, and wallpapers show previews with names. Older hosts ignore unfamiliar display hints.
+
 ### Reverse Image Search Engines (7)
 
 | Plugin | Focus & Features | Status | Review |

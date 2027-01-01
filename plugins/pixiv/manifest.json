@@ -21,7 +21,7 @@
     "download"
   ],
   "sdkMajor": 1,
-  "version": "1.6.4",
+  "version": "1.6.5",
   "sdk": {
     "min": "1.24.0",
     "maxExclusive": "2.0.0"

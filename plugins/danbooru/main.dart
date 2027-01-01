@@ -1883,6 +1883,15 @@ Map<String, dynamic> dbReadDescription() {
   ];
   description['actions'] = [];
   description['presentation'] = <String, dynamic>{
+    'browse': <String, dynamic>{
+      'layoutPreset': 'editorial_masonry',
+      'layoutConfig': <String, dynamic>{
+        'layout': 'image', 'columns': 2, 'columnsLandscape': 4,
+        'cardStyle': 'standard', 'spacingDp': 4, 'tileRadius': 6,
+        'showTitle': false, 'showCreator': false,
+        'showSourceBadge': false, 'showTime': false,
+      },
+    },
     'chrome': <String, dynamic>{
       'headerStyle': 'compact',
       'floatingNav': false,

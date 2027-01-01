@@ -32,6 +32,16 @@ Map describeComic() {
       {'operation': 'search', 'sorts': sorts},
     ],
     presentation: {
+      'browse': {
+        'layoutPreset': 'editorial_masonry',
+        'layoutConfig': {
+          'layout': 'masonry', 'columns': 2, 'columnsLandscape': 4,
+          'cardStyle': 'standard', 'spacingDp': 8, 'tileRadius': 10,
+          'showTitle': true, 'showCreator': false,
+          'showSourceBadge': false, 'showTime': false,
+          'coverFit': 'contain',
+        },
+      },
       'presets': ['album_grid', 'grid'],
       'chrome': {'headerStyle': 'compact'},
       'work.card': {

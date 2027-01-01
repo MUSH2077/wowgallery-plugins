@@ -56,6 +56,8 @@
 | [E-Hentai](plugins/e-hentai/) | 画廊搜索、分页阅读与只读评论 | [声明](plugins/e-hentai/manifest.json) · [来源](provenance/e-hentai.md) |
 | [Wallpaper Engine](plugins/wallpaper-engine/) | Steam 创意工坊浏览与搜索。下载需要支持 SDK 1.25.0 的宿主和拥有该产品的 Steam 账号 | [声明](plugins/wallpaper-engine/manifest.json) · [来源](provenance/wallpaper-engine.md) |
 
+支持来源外观预设的宿主会在没有手动设置时采用插件的浏览建议。哔哩哔哩默认双列，显示标题、作者、播放量、弹幕数和视频时长。评论数和发布日期可在卡片编辑器开启。Pixiv 使用双列插画流，Danbooru 以图片为主，漫画优先展示完整封面和标题，壁纸显示预览和名称。旧版宿主会忽略不认识的外观选项。
+
 ### 以图搜图引擎（7 个）
 
 | 插件 | 识别方向与特点 | 状态 | 审核资料 |

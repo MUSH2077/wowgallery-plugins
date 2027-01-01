@@ -108,7 +108,7 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'pixiv');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.4');
+    expect(manifest.version, '1.6.5');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors']);
     expect(manifest.requiredHostCapabilities, containsAll([
       'http.userConfiguredDomains',
@@ -126,6 +126,10 @@ void main() {
         host: h.host,
       ) as Map,
     );
+    final layout = (desc['presentation'] as Map)['browse']['layoutConfig'] as Map;
+    expect(layout['columns'], 2);
+    expect(layout['showCreator'], true);
+    expect(layout['showTime'], false);
     final destinations = (desc['navigation']['destinations'] as List).cast<Map>();
     expect(destinations.singleWhere((e) => e['id'] == 'followingCreators')['section'], 'personal');
     expect(destinations.singleWhere((e) => e['id'] == 'favorites')['section'], 'personal');

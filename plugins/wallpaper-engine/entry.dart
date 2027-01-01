@@ -1,4 +1,15 @@
 Map weDescription() => {
+  'presentation': {
+    'browse': {
+      'layoutPreset': 'editorial_masonry',
+      'layoutConfig': {
+        'layout': 'masonry', 'columns': 2, 'columnsLandscape': 4,
+        'cardStyle': 'standard', 'spacingDp': 6, 'tileRadius': 10,
+        'showTitle': true, 'showCreator': false,
+        'showSourceBadge': false, 'showTime': false,
+      },
+    },
+  },
   'operations': [
     'browse',
     'search',

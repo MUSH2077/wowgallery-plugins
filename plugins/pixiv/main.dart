@@ -2085,6 +2085,15 @@ Map<String, dynamic> pluginDescription() => <String, dynamic>{
     <String, dynamic>{'id':'followingCreators','label':'关注用户', 'labelKey':'rFollowUser927','operation':'followingCreators'},
     <String, dynamic>{'id':'trendingTags','label':'热门标签', 'labelKey':'rPopularTags417','operation':'trendingTags'}],
   'presentation':<String, dynamic>{
+    'browse': <String, dynamic>{
+      'layoutPreset': 'editorial_masonry',
+      'layoutConfig': <String, dynamic>{
+        'layout': 'masonry', 'columns': 2, 'columnsLandscape': 4,
+        'cardStyle': 'standard', 'spacingDp': 8, 'tileRadius': 12,
+        'showTitle': true, 'showCreator': true,
+        'showSourceBadge': false, 'showTime': false,
+      },
+    },
     'chrome':<String, dynamic>{'headerStyle':'largeCollapsible','floatingNav':false,'searchBarStyle':'pill'},
     'actionPolicy':<String, dynamic>{'primaryOrder':['favorite','download','host-star','host-import']}},
   'navigation':<String, dynamic>{'destinations':[

@@ -583,6 +583,17 @@ Future<Map> weDownload(Map params) async {
 }
 
 Map weDescription() => <String, dynamic>{
+  'presentation': <String, dynamic>{
+    'browse': <String, dynamic>{
+      'layoutPreset': 'editorial_masonry',
+      'layoutConfig': <String, dynamic>{
+        'layout': 'masonry', 'columns': 2, 'columnsLandscape': 4,
+        'cardStyle': 'standard', 'spacingDp': 6, 'tileRadius': 10,
+        'showTitle': true, 'showCreator': false,
+        'showSourceBadge': false, 'showTime': false,
+      },
+    },
+  },
   'operations': [
     'browse',
     'search',
