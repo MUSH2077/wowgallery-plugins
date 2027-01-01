@@ -53,6 +53,15 @@ Map<String, dynamic> pluginDescription() => {
     {'id':'followingCreators','label':'关注用户', 'labelKey':'rFollowUser927','operation':'followingCreators'},
     {'id':'trendingTags','label':'热门标签', 'labelKey':'rPopularTags417','operation':'trendingTags'}],
   'presentation':{
+    'browse': {
+      'layoutPreset': 'editorial_masonry',
+      'layoutConfig': {
+        'layout': 'masonry', 'columns': 2, 'columnsLandscape': 4,
+        'cardStyle': 'standard', 'spacingDp': 8, 'tileRadius': 12,
+        'showTitle': true, 'showCreator': true,
+        'showSourceBadge': false, 'showTime': false,
+      },
+    },
     'chrome':{'headerStyle':'largeCollapsible','floatingNav':false,'searchBarStyle':'pill'},
     'actionPolicy':{'primaryOrder':['favorite','download','host-star','host-import']}},
   'navigation':{'destinations':[

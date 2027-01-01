@@ -109,7 +109,7 @@ void main() {
     final manifest = PluginManifest.fromJson(raw);
     expect(manifest.id, 'bilibili');
     expect(manifest.publisher, 'wowgallery.sites');
-    expect(manifest.version, '1.6.22');
+    expect(manifest.version, '1.6.23');
     expect(manifest.domainSlots.map((s) => s.id), ['mediaMirrors', 'communityService']);
     expect(manifest.domains, isNot(contains('txl3.nexitech.cn')));
     expect(manifest.domains, isNot(contains('zz12.yirujs.com')));
@@ -127,6 +127,12 @@ void main() {
       host: harness.host,
     );
     final desc = Map<String, dynamic>.from(raw as Map);
+    final presentation = desc['presentation'] as Map;
+    final layout = presentation['browse']['layoutConfig'] as Map;
+    expect(layout['columns'], 2);
+    expect(layout['showTime'], false);
+    final blocks = (presentation['work.card']['blocks'] as List).cast<Map>();
+    expect(blocks.where((b) => b['defaultVisible'] == true).map((b) => b['id']), ['views', 'danmaku']);
     final settings = (desc['settings'] as List).cast<Map>();
     final toggle = settings.singleWhere((s) => s['key'] == 'enableCommunitySegments');
     expect(toggle['type'], 'boolean');

@@ -344,6 +344,15 @@ Map<String, dynamic> dbReadDescription() {
   ];
   description['actions'] = [];
   description['presentation'] = {
+    'browse': {
+      'layoutPreset': 'editorial_masonry',
+      'layoutConfig': {
+        'layout': 'image', 'columns': 2, 'columnsLandscape': 4,
+        'cardStyle': 'standard', 'spacingDp': 4, 'tileRadius': 6,
+        'showTitle': false, 'showCreator': false,
+        'showSourceBadge': false, 'showTime': false,
+      },
+    },
     'chrome': {
       'headerStyle': 'compact',
       'floatingNav': false,

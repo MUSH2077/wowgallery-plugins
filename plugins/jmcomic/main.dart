@@ -502,6 +502,16 @@ List comicBrowseSpecs() {
 }
 
 Map comicPresentation() => <String, dynamic>{
+  'browse': <String, dynamic>{
+    'layoutPreset': 'editorial_masonry',
+    'layoutConfig': <String, dynamic>{
+      'layout': 'masonry', 'columns': 2, 'columnsLandscape': 4,
+      'cardStyle': 'standard', 'spacingDp': 8, 'tileRadius': 10,
+      'showTitle': true, 'showCreator': false,
+      'showSourceBadge': false, 'showTime': false,
+      'coverFit': 'contain',
+    },
+  },
   'presets': ['album_grid', 'grid'],
   'chrome': <String, dynamic>{'headerStyle': 'compact'},
   'work.card': <String, dynamic>{

@@ -5435,6 +5435,16 @@ Map biliDescription() => <String, dynamic>{
     },
   ],
   'presentation': <String, dynamic>{
+    'browse': <String, dynamic>{
+      'layoutPreset': 'editorial_masonry',
+      'layoutConfig': <String, dynamic>{
+        'layout': 'masonry', 'columns': 2, 'columnsLandscape': 4,
+        'cardStyle': 'standard', 'spacingDp': 8, 'tileRadius': 12,
+        'showTitle': true, 'showCreator': true,
+        'showSourceBadge': false, 'showTime': false,
+        'showDurationBadge': true, 'aspectRatio': 1.7777777777777777,
+      },
+    },
     'work.information': <String, dynamic>{'blocks': [
       <String, dynamic>{
         'id': 'videoActions',
@@ -5447,11 +5457,11 @@ Map biliDescription() => <String, dynamic>{
       <String, dynamic>{'id': 'views', 'type': 'statistics', 'dataKey': 'stats.views',
         'label': '播放量', 'labelKey': 'cardViews', 'defaultVisible': true},
       <String, dynamic>{'id': 'replies', 'type': 'statistics', 'dataKey': 'stats.replies',
-        'label': '评论数', 'labelKey': 'cardReplies', 'defaultVisible': true},
+        'label': '评论数', 'labelKey': 'cardReplies', 'defaultVisible': false},
       <String, dynamic>{'id': 'published', 'type': 'date', 'dataKey': 'postedAt',
-        'label': '发布时间', 'labelKey': 'cardPublished', 'defaultVisible': true},
+        'label': '发布时间', 'labelKey': 'cardPublished', 'defaultVisible': false},
       <String, dynamic>{'id': 'danmaku', 'type': 'statistics', 'dataKey': 'stats.danmaku',
-        'label': '弹幕数', 'labelKey': 'cardDanmaku'},
+        'label': '弹幕数', 'labelKey': 'cardDanmaku', 'defaultVisible': true},
       <String, dynamic>{'id': 'likes', 'type': 'statistics', 'dataKey': 'stats.likes',
         'label': '点赞数', 'labelKey': 'cardLikes'},
       <String, dynamic>{'id': 'bookmarks', 'type': 'statistics', 'dataKey': 'stats.bookmarks',
