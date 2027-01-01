@@ -5,7 +5,7 @@
 <p align="center">浏览插画、视频与图站，或用图片查找出处。提供沙箱化站点协议适配、反向搜图引擎与 <code>js-0.1</code> / <code>d4rt</code> 双轨开发工具。</p>
 
 <p align="center">
-  <a href="PLUGIN_CONTRACT.md"><img alt="Plugin SDK 1.24.0" src="https://img.shields.io/badge/Plugin%20SDK-1.24.0-1464e5?style=flat-square"></a>
+  <a href="PLUGIN_CONTRACT.md"><img alt="Plugin SDK 1.25.0" src="https://img.shields.io/badge/Plugin%20SDK-1.25.0-1464e5?style=flat-square"></a>
   <a href="docs/llms.txt"><img alt="Runtime d4rt + js-0.1" src="https://img.shields.io/badge/Runtime-d4rt%20%2B%20js--0.1-0d9488?style=flat-square"></a>
   <a href="https://github.com/MUSH2077/wowgallery-plugin-repo"><img alt="Signed catalog" src="https://img.shields.io/badge/Catalog-Signed-365288?style=flat-square"></a>
   <a href="https://github.com/MUSH2077/wowgallery-plugins/actions/workflows/verify.yml"><img alt="Verify" src="https://img.shields.io/github/actions/workflow/status/MUSH2077/wowgallery-plugins/verify.yml?branch=main&amp;style=flat-square&amp;label=Verify"></a>
@@ -44,13 +44,17 @@
 
 在宿主设置的插件管理页主动启用[团队签名目录](https://github.com/MUSH2077/wowgallery-plugin-repo)，按需确认安装。下表对应[源码清单](plugins/catalog.json)，实际可安装的插件以签名目录为准。请勿用本仓地址订阅。
 
-### 在线内容源（3 个）
+### 在线内容源（7 个）
 
 | 插件 | 核心能力 | 审核资料 |
 | --- | --- | --- |
 | [Bilibili](plugins/bilibili/) | 视频浏览与播放（DASH / MP4 回退）、弹幕/字幕/空降、扫码与 WebView 登录、评论传图与互动、关注分组 | [声明](plugins/bilibili/manifest.json) · [来源](provenance/bilibili.md) |
 | [Pixiv](plugins/pixiv/) | 插画/漫画浏览、WebView PKCE 登录、Ugoira 动图元数据、公开合集、系列追更、特辑与镜像域名槽位 | [声明](plugins/pixiv/manifest.json) · [来源](provenance/pixiv.md) |
 | [Danbooru](plugins/danbooru/) | 标签查询、图池、父子作品、Wiki/注记、三态投票、引用回复、账号黑名单本地编译与跨站作者发现 | [声明](plugins/danbooru/manifest.json) · [来源](provenance/danbooru.md) |
+| [JMComic](plugins/jmcomic/) | 漫画搜索、章节阅读与只读评论 | [声明](plugins/jmcomic/manifest.json) · [来源](provenance/jmcomic.md) |
+| [PikaPika](plugins/pikapika/) | 漫画分类、章节阅读与只读评论。访问需要相应授权 | [声明](plugins/pikapika/manifest.json) · [来源](provenance/pikapika.md) |
+| [E-Hentai](plugins/e-hentai/) | 画廊搜索、分页阅读与只读评论 | [声明](plugins/e-hentai/manifest.json) · [来源](provenance/e-hentai.md) |
+| [Wallpaper Engine](plugins/wallpaper-engine/) | Steam 创意工坊浏览与搜索。下载需要支持 SDK 1.25.0 的宿主和拥有该产品的 Steam 账号 | [声明](plugins/wallpaper-engine/manifest.json) · [来源](provenance/wallpaper-engine.md) |
 
 ### 以图搜图引擎（7 个）
 
